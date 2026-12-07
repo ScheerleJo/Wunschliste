@@ -227,6 +227,24 @@ sh scripts/restore.sh backups/db_2026-12-01_0315.sql.gz backups/uploads_2026-12-
 docker compose restart app
 ```
 
+## 9b. Umzug auf einen anderen Server
+
+1. **Alter Server:** App anhalten, damit sich nichts mehr ändert, und sichern. Die Datenbank muss dabei weiterlaufen:
+   ```bash
+   docker compose stop app
+   sh scripts/backup.sh        # meldet einen FEHLER, falls eine Sicherung leer ist
+   ```
+2. **Dateien übertragen:** `backups/db_….sql.gz`, `backups/uploads_….tar.gz` und den Inhalt der `.env` auf den neuen
+   Server bringen, z. B. mit `scp` oder bei Proxmox-LXC mit `pct pull`/`pct push` über den Host.
+3. **Neuer Server:** das Projekt mit **derselben** `.env` einmal starten (z. B. als Stack in Komodo). Danach einspielen:
+   ```bash
+   docker stop <projekt>-app-1
+   gunzip -c db_….sql.gz | docker exec -i <projekt>-db-1 psql -U wunschliste -q wunschliste
+   docker start <projekt>-app-1
+   docker exec -i <projekt>-app-1 sh -c 'tar -xzf - -C /data' < uploads_….tar.gz
+   ```
+4. **Umschalten:** Nginx Proxy Manager (und ggf. Pi-hole) auf die neue IP umstellen, testen und Backups per Cron neu einrichten.
+
 ## 10. Aktualisieren
 
 ```bash
