@@ -245,6 +245,14 @@ docker compose restart app
    ```
 4. **Umschalten:** Nginx Proxy Manager (und ggf. Pi-hole) auf die neue IP umstellen, testen und Backups per Cron neu einrichten.
 
+## 9c. Development-Stack in Komodo
+
+`deploy/komodo/wunschbaum-dev.toml` beschreibt einen zweiten Stack `sv-wunschbaum_dev`, der den Claude-Branch baut.
+- **Getrennt von Prod:** eigene Datenbank und Bilder, eigener Port 3010 und eine eigene Subdomain `wunschbaum-dev.basislager.cloud`.
+- **Keine echten Mails:** Alle Mails landen in Mailpit (Port 8025).
+- **Automatisch aktuell:** Bei jedem Push auf den Branch deployt er neu, sobald in GitHub der Webhook aus Komodo eingetragen ist.
+- **Einrichtung:** Die nötigen Komodo-Variablen und Platzhalter stehen oben in der Datei.
+
 ## 10. Aktualisieren
 
 ```bash
