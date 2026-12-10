@@ -117,7 +117,10 @@ Request- und Response-Typen stehen in `packages/shared/src/index.ts`, der passen
 3. Test in `apps/api/test/` schreiben.
 4. Funktion im Web-Client `apps/web/src/lib/api.ts` ergänzen und in einer Seite mit TanStack Query nutzen.
 
-**App umbenennen:** `APP_NAME` in `packages/shared/src/index.ts`.
+**App umbenennen:** `APP_NAME` in `packages/shared/src/index.ts`. Das Web-App-Manifest (Homescreen) wird beim Build daraus erzeugt.
+
+**Logo ändern:** `apps/web/public/favicon.svg` ersetzen, dann `node scripts/generate-icons.mjs` ausführen. Das erzeugt
+die PNG-Icons für den Homescreen (`apple-touch-icon.png` für iPhone, `icon-*.png` für Android) neu.
 
 **Icon ändern:** Alle Icons kommen über `<Icon name="…" />` aus `apps/web/src/components/Icon.tsx`
 (Font Awesome Pro, selbst gehostet; zum Installieren ist `FONTAWESOME_PACKAGE_TOKEN` nötig, siehe `.npmrc`). Dort steht jede Bedeutung, z. B. `edit` oder `reserve`, genau einmal.

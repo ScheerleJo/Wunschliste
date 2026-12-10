@@ -40,7 +40,7 @@ export function AppLayout() {
 
   return (
     <div className="min-h-dvh pb-20 sm:pb-0">
-      <header className="sticky top-0 z-10 border-b border-stone-200 bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-stone-200 bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex max-w-4xl items-center gap-4 px-4 py-3">
           <NavLink to="/" aria-label="Startseite" className="flex items-center gap-2 font-semibold">
             <img src="/favicon.svg" alt="" className="h-7 w-7" />

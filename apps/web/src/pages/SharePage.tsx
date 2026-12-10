@@ -83,7 +83,7 @@ export function SharePage() {
 function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh">
-      <header className="border-b border-stone-200 bg-white">
+      <header className="border-b border-stone-200 bg-white pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-3 font-semibold">
           <img src="/favicon.svg" alt="" className="h-7 w-7" />
           {APP_NAME}
