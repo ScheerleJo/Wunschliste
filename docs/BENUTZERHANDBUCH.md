@@ -99,6 +99,12 @@ ungefährer Gesamtsumme. Dort erscheinen auch Hinweise:
 
 Die Zahl am Menüpunkt „Reserviert“ zeigt, wie viele Hinweise offen sind.
 
+**Schon gekauft?** Bei allem, was du reserviert hast, kannst du mit „Als gekauft markieren“ festhalten, dass du das
+Geschenk schon besorgt hast. Das siehst **nur du**: Die Person, die sich das wünscht, und alle anderen sehen weiterhin
+nur „Reserviert“. Ein erneuter Klick nimmt die Markierung zurück. Hebst du die Reservierung eines gekauften Geschenks
+auf, fragt die App extra nach, und die Markierung wird dabei zurückgesetzt. Ändert die Person einen schon gekauften
+Wunsch oder entfernt ihn, ist der Hinweis besonders deutlich. Gäste mit einem Teilen-Link können ebenfalls markieren.
+
 ---
 
 ## 👶 Kinder
@@ -148,11 +154,24 @@ Wer das Event angelegt hat oder Gruppen-Admin ist, sieht den Bereich **⚙️ Or
 
 Die Glocke oben rechts zeigt Neuigkeiten, die du erledigen solltest. Organisatoren erfahren dort zum Beispiel, wenn
 jemand neu in die Gruppe kommt und bei einem Wichteln noch nicht dabei ist. Der Button „Zum Event“ führt direkt
-dorthin. Die gleiche Nachricht kommt auch per Mail.
+dorthin. Die gleiche Nachricht kommt auch per Mail, außer du hast das in deinem Konto abgeschaltet.
 
 **Neue Gruppenmitglieder und Events:** Bei Events mit *freiem Schenken*, bei denen die ganze Gruppe mitmacht,
 werden neue Mitglieder automatisch hinzugefügt. Beim Wichteln oder wenn nur ausgewählte Personen mitmachen,
 entscheidet der Organisator. Er bekommt dafür eine Benachrichtigung.
+
+## 👤 Mein Konto
+
+Über das Personen-Symbol bzw. deinen Namen oben rechts kommst du zu deinem Konto:
+
+- **Name:** So sehen dich die anderen in deinen Gruppen (1 bis 50 Zeichen).
+- **E-Mail-Adresse:** Gib die neue Adresse ein. Zuerst bekommt deine bisherige Adresse eine Mail, in der du die
+  Änderung bestätigst. Danach bekommt die neue Adresse einen Link. Erst wenn du den öffnest, gilt sie.
+- **Passwort:** Mit deinem aktuellen Passwort legst du ein neues fest (mindestens 8 Zeichen). Standardmäßig wirst du
+  dabei auf allen anderen Geräten abgemeldet. Du bekommst zur Sicherheit eine Mail. Passwort vergessen oder bisher nur
+  per Anmeldelink angemeldet? Dann lass dir einen Link zum Festlegen schicken.
+- **Angemeldete Geräte:** „Auf allen anderen Geräten abmelden“ beendet alle Anmeldungen außer der aktuellen.
+- **Benachrichtigungen:** Hier schaltest du die Mails zu Benachrichtigungen ab. In der App siehst du sie trotzdem.
 
 ## Häufige Fragen
 

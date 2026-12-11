@@ -1,4 +1,6 @@
 import type {
+  AccountDto,
+  AccountUpdateInput,
   CreateInviteInput,
   AdminChildDto,
   AdminEventDto,
@@ -212,4 +214,11 @@ export const adminApi = {
   revokeInvite: (id: string) => api(`/admin/invites/${id}`, json("DELETE")),
   shares: () => api<AdminShareDto[]>("/admin/shares"),
   revokeShare: (id: string) => api(`/admin/shares/${id}`, json("DELETE")),
+};
+
+// ---- Konto -----------------------------------------------------------------
+
+export const accountApi = {
+  get: () => api<AccountDto>("/account"),
+  update: (input: AccountUpdateInput) => api<AccountDto>("/account", json("PATCH", input)),
 };

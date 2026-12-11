@@ -37,6 +37,8 @@ export const user = pgTable("user", {
   image: text("image"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
+  /** Benachrichtigungen zusätzlich per Mail (eigene Spalte, nicht Teil von Better Auth) */
+  emailNotifications: boolean("email_notifications").notNull().default(true),
 });
 
 export const session = pgTable(

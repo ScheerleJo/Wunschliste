@@ -67,7 +67,17 @@ export function AppLayout() {
                 </span>
               )}
             </NavLink>
-            <span className="hidden text-stone-500 md:inline">{me?.user.name}</span>
+            <NavLink
+              to="/konto"
+              aria-label="Mein Konto"
+              title="Mein Konto"
+              className={({ isActive }) =>
+                `flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-stone-100 ${isActive ? "bg-brand-50 text-brand-700" : "text-stone-600"}`
+              }
+            >
+              <Icon name="account" className="text-lg leading-none" />
+              <span className="hidden md:inline">{me?.user.name}</span>
+            </NavLink>
             <button onClick={signOut} className="rounded-lg px-3 py-2 text-stone-600 hover:bg-stone-100">
               Abmelden
             </button>

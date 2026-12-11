@@ -61,6 +61,18 @@ aufgenommen):
   (🔔) und per Mail, mit Button „Zum Event“. Ist schon ausgelost, erklärt die Nachricht, dass man zurücksetzen und
   neu auslosen muss. Wer die Änderung selbst ausgelöst hat, wird nicht benachrichtigt.
 
+## Konto
+
+- Konto-Ansicht unter `/konto`: Name, E-Mail-Adresse, Passwort, andere Geräte abmelden, Mail-Benachrichtigungen.
+- **Name** nur über `PATCH /api/account` (setzt `user.name` und `profile.display_name` gemeinsam).
+  Better Auths `/update-user` ist gesperrt.
+- **E-Mail-Adresse:** Better Auth `changeEmail` in zwei Schritten: Bestätigung an die alte Adresse, dann
+  Bestätigungslink an die neue. Ist die neue Adresse schon vergeben, passiert nichts (ohne das zu verraten).
+- **Passwort:** aktuelles Passwort nötig, andere Sitzungen werden optional beendet (Standard: ja), danach Sicherheits-Mail.
+  Konten ohne Passwort legen es über den Zurücksetzen-Link fest.
+- **Mail-Benachrichtigungen** (`user.email_notifications`) betreffen nur Mails aus `notify()`. Anmelde-, Passwort-
+  und Bestätigungsmails kommen immer.
+
 ## Administration
 
 - Unter `/admin` gibt es eine eigene Anmeldung mit **separaten Admin-Konten** (Tabelle `admin_account`), unabhängig von
@@ -106,6 +118,10 @@ aufgenommen):
 
 Die Regeln stehen zentral in `apps/api/src/services/visibility.ts` und sind in
 `apps/api/test/reservations.test.ts` abgesichert. Die eigene Liste ist über die Schenkenden-Sicht nicht abrufbar.
+
+**Gekauft-Markierung:** Der Reservierende (Konto oder Gast-Link) kann seine Reservierung als gekauft markieren
+(`reservation.purchased_at`). Ausgeliefert wird das nur an ihn selbst, nie an den Besitzer, andere Schenkende, Eltern
+von Kinderlisten oder den Admin. Aufheben der Reservierung löscht die Zeile und damit auch die Markierung.
 
 Wird ein reservierter Wunsch gelöscht oder geändert, sieht der Reservierende einen Hinweis.
 Der Wünschende erfährt davon nichts. Das Löschen eines reservierten Wunsches liefert dieselbe Antwort wie bei

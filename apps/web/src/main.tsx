@@ -16,6 +16,7 @@ import { ChildSettingsPage } from "./pages/ChildSettingsPage.tsx";
 import { HandoverPage } from "./pages/HandoverPage.tsx";
 import { EventsPage } from "./pages/EventsPage.tsx";
 import { EventDetailPage } from "./pages/EventDetailPage.tsx";
+import { AccountPage } from "./pages/AccountPage.tsx";
 import { SharePage } from "./pages/SharePage.tsx";
 import { NotificationsPage } from "./pages/NotificationsPage.tsx";
 import { AdminPage } from "./pages/AdminPage.tsx";
@@ -80,6 +81,7 @@ const router = createBrowserRouter([
       { path: "/benachrichtigungen", element: <NotificationsPage /> },
       { path: "/events", element: <EventsPage /> },
       { path: "/events/:eventId", element: <EventDetailPage /> },
+      { path: "/konto", element: <AccountPage /> },
     ],
   },
   { path: "*", element: <Navigate to="/" replace /> },

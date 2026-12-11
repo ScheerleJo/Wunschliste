@@ -34,6 +34,27 @@ export interface MeDto {
 }
 
 // ---------------------------------------------------------------------------
+// Konto
+// ---------------------------------------------------------------------------
+
+export const nameSchema = z.string().trim().min(1, "Bitte gib deinen Namen an").max(50, "Maximal 50 Zeichen");
+
+export const accountUpdateSchema = z.object({
+  name: nameSchema.optional(),
+  /** Benachrichtigungen zusätzlich per Mail */
+  emailNotifications: z.boolean().optional(),
+});
+export type AccountUpdateInput = z.infer<typeof accountUpdateSchema>;
+
+export interface AccountDto {
+  name: string;
+  email: string;
+  emailNotifications: boolean;
+  /** false = Konto ohne Passwort (z. B. nur Magic Link); Passwort lässt sich dann per Mail-Link festlegen */
+  hasPassword: boolean;
+}
+
+// ---------------------------------------------------------------------------
 // Gruppen & Einladungen
 // ---------------------------------------------------------------------------
 
