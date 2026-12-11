@@ -55,16 +55,47 @@ export const auth = betterAuth({
     sendOnSignUp: true,
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
-    sendVerificationEmail: async ({ user, url }) => {
+    sendVerificationEmail: async ({ user: u, url }) => {
+      // Adressänderung: Better Auth schickt die Bestätigung mit der neuen Adresse, in der Datenbank steht noch die alte.
+      const [stored] = await db.select({ email: user.email }).from(user).where(eq(user.id, u.id));
+      if (stored && stored.email !== u.email.toLowerCase()) {
+        await sendMail(
+          linkMail(
+            u.email,
+            "Bitte bestätige deine neue E-Mail-Adresse",
+            `Hallo ${u.name}, du möchtest bei „${APP_NAME}“ ab jetzt diese Adresse verwenden. Bitte bestätige sie, dann wird sie übernommen.`,
+            "Neue Adresse bestätigen",
+            url,
+          ),
+        );
+        return;
+      }
       await sendMail(
         linkMail(
-          user.email,
+          u.email,
           "Bitte bestätige deine E-Mail-Adresse",
-          `Hallo ${user.name}, willkommen bei „${APP_NAME}“! Bitte bestätige noch kurz deine E-Mail-Adresse.`,
+          `Hallo ${u.name}, willkommen bei „${APP_NAME}“! Bitte bestätige noch kurz deine E-Mail-Adresse.`,
           "E-Mail bestätigen",
           url,
         ),
       );
+    },
+  },
+  user: {
+    changeEmail: {
+      enabled: true,
+      // Zuerst bestätigt die bisherige Adresse die Änderung, danach die neue Adresse (Schutz vor Übernahme des Kontos).
+      sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
+        await sendMail(
+          linkMail(
+            user.email,
+            "E-Mail-Adresse ändern?",
+            `Hallo ${user.name}, für dein Konto bei „${APP_NAME}“ wurde eine neue E-Mail-Adresse angegeben: ${newEmail}. Wenn du das warst, bestätige die Änderung. Danach bekommt die neue Adresse noch eine Mail zur Bestätigung.`,
+            "Änderung bestätigen",
+            url,
+          ),
+        );
+      },
     },
   },
   plugins: [
@@ -84,6 +115,10 @@ export const auth = betterAuth({
   ],
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      // Name nur über /api/account ändern, damit Konto und Profil (den Namen sehen die Gruppen) gleich bleiben.
+      if (ctx.path === "/update-user") {
+        throw new APIError("FORBIDDEN", { message: "Bitte ändere deinen Namen in der Konto-Ansicht" });
+      }
       if (ctx.path !== "/sign-up/email") return;
       const [anyUser] = await db.select({ id: user.id }).from(user).limit(1);
       if (!anyUser) return; // Ersteinrichtung: das erste Konto braucht keine Einladung
@@ -115,6 +150,18 @@ export const auth = betterAuth({
           message: "Diese Einladung gilt für eine andere E-Mail-Adresse",
         });
       }
+    }),
+    after: createAuthMiddleware(async (ctx) => {
+      // Sicherheits-Mail nach einer erfolgreichen Passwortänderung in der Konto-Ansicht
+      if (ctx.path !== "/change-password") return;
+      const returned = ctx.context.returned;
+      const changed = returned && !(returned instanceof Error) ? (returned as { user?: { email: string; name: string } }).user : undefined;
+      if (!changed) return;
+      await sendMail({
+        to: changed.email,
+        subject: "Dein Passwort wurde geändert",
+        text: `Hallo ${changed.name},\n\ndas Passwort für dein Konto bei „${APP_NAME}“ wurde gerade geändert.\n\nWarst du das nicht? Dann setze dein Passwort sofort zurück: ${env.appUrl}/passwort-vergessen\n\n${APP_NAME}`,
+      }).catch(() => {});
     }),
   },
   databaseHooks: {

@@ -133,7 +133,7 @@ pnpm test        # legt die Datenbank "wunschliste_test" neu an (PostgreSQL muss
 pnpm typecheck
 ```
 
-- 107 Integrationstests decken vor allem die Sicherheitsregeln ab: Wer sieht was, wer darf was,
+- 125 Integrationstests decken vor allem die Sicherheitsregeln ab: Wer sieht was, wer darf was,
   Geheimhaltung von Reservierungen und Wichtel-Zuordnungen.
 - `test/helpers.ts` bietet `createUser`, `call(user, method, path, body)`, `upload` und `fetchRaw`.
 - Die Tests laufen nacheinander und leeren die Datenbank vor jedem Test (`resetDb`).

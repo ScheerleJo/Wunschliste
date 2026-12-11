@@ -104,6 +104,26 @@ describe("Gäste ohne Konto (Identität = Link)", () => {
     expect((await call(ben, "POST", `/wishes/${w1.id}/reserve`)).status).toBe(409);
   });
 
+  it("Gäste markieren eigene Reservierungen als gekauft, andere sehen davon nichts", async () => {
+    const w = await addWish({ title: "Uhr" });
+    const peter = await newShare("Peter");
+    const paula = await newShare("Paula");
+    await guest("POST", `/share/${peter.token}/wishes/${w.id}/reserve`);
+    expect((await guest("PUT", `/share/${peter.token}/reservations/${w.id}/purchased`, { purchased: true })).status).toBe(200);
+
+    const peterView = (await guest("GET", `/share/${peter.token}`)).body;
+    expect(peterView.wishes[0].purchasedAt).toEqual(expect.any(String));
+    expect(peterView.myReservations[0].purchasedAt).toEqual(expect.any(String));
+    // Paula und Ben sehen nur "reserviert" und können nichts ändern
+    expect((await guest("GET", `/share/${paula.token}`)).body.wishes[0].purchasedAt).toBeNull();
+    expect((await call(ben, "GET", `/profiles/${annaP}/list`)).body.wishes[0].purchasedAt).toBeNull();
+    expect((await guest("PUT", `/share/${paula.token}/reservations/${w.id}/purchased`, { purchased: false })).status).toBe(404);
+    expect((await call(ben, "PUT", `/reservations/${w.id}/purchased`, { purchased: false })).status).toBe(404);
+
+    await guest("PUT", `/share/${peter.token}/reservations/${w.id}/purchased`, { purchased: false });
+    expect((await guest("GET", `/share/${peter.token}`)).body.myReservations[0].purchasedAt).toBeNull();
+  });
+
   it("die Wünschende sieht weiterhin nichts und kann den eigenen Link angemeldet nicht öffnen", async () => {
     const w = await addWish({ title: "Uhr" });
     const s = await newShare();

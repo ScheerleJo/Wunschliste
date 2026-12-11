@@ -24,6 +24,14 @@ export function authErrorMessage(error: { code?: string; message?: string } | nu
       return "Diese Einladung gilt für eine andere E-Mail-Adresse.";
     case "HANDOVER_EMAIL_MISMATCH":
       return "Diese Übergabe gilt für eine andere E-Mail-Adresse.";
+    case "INVALID_PASSWORD":
+      return "Das aktuelle Passwort stimmt nicht.";
+    case "PASSWORD_TOO_LONG":
+      return "Das Passwort ist zu lang.";
+    case "CREDENTIAL_ACCOUNT_NOT_FOUND":
+      return "Für dein Konto ist noch kein Passwort festgelegt. Lass dir einen Link per Mail schicken.";
+    case "INVALID_USER":
+      return "Dieser Link gehört zu einem anderen Konto. Melde dich ab und öffne ihn erneut.";
     case "INVALID_TOKEN":
       return "Der Link ist ungültig oder abgelaufen.";
     default:

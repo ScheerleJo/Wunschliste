@@ -1,4 +1,4 @@
-import { inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../db/index.ts";
 import { notification, user } from "../db/schema.ts";
 import { env } from "../env.ts";
@@ -13,7 +13,7 @@ export interface NotifyInput {
 }
 
 /**
- * Benachrichtigung in der App anlegen und zusätzlich per Mail schicken.
+ * Benachrichtigung in der App anlegen und zusätzlich per Mail schicken (außer der Empfänger hat das abgeschaltet).
  * Mailfehler werden nur protokolliert: Die eigentliche Aktion (z. B. ein Gruppenbeitritt) soll daran nicht scheitern.
  */
 export async function notify(userIds: string[], input: NotifyInput) {
@@ -28,7 +28,11 @@ export async function notify(userIds: string[], input: NotifyInput) {
       linkLabel: input.linkLabel ?? null,
     })),
   );
-  const recipients = await db.select({ email: user.email }).from(user).where(inArray(user.id, ids));
+  // Mail nur an alle, die Mail-Benachrichtigungen nicht abgeschaltet haben (in der App gibt es sie immer)
+  const recipients = await db
+    .select({ email: user.email })
+    .from(user)
+    .where(and(inArray(user.id, ids), eq(user.emailNotifications, true)));
   await Promise.all(
     recipients.map((r) =>
       sendMail(

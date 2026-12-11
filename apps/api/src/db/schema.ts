@@ -37,6 +37,8 @@ export const user = pgTable("user", {
   image: text("image"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
+  /** Benachrichtigungen zusätzlich per Mail (eigene Spalte, nicht Teil von Better Auth) */
+  emailNotifications: boolean("email_notifications").notNull().default(true),
 });
 
 export const session = pgTable(
@@ -291,6 +293,8 @@ export const reservation = pgTable(
     createdAt: createdAt(),
     /** Reservierender hat den Hinweis "Wunsch wurde geändert" bis zu diesem Zeitpunkt gesehen */
     acknowledgedAt: timestamp("acknowledged_at", { withTimezone: true }),
+    /** Reservierender hat das Geschenk als gekauft markiert. Nur für ihn selbst sichtbar, nie für den Besitzer. */
+    purchasedAt: timestamp("purchased_at", { withTimezone: true }),
   },
   (t) => [
     check("reservation_one_owner", sql`(${t.reservedByUserId} IS NULL) <> (${t.reservedByShareLinkId} IS NULL)`),

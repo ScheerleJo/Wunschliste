@@ -34,6 +34,27 @@ export interface MeDto {
 }
 
 // ---------------------------------------------------------------------------
+// Konto
+// ---------------------------------------------------------------------------
+
+export const nameSchema = z.string().trim().min(1, "Bitte gib deinen Namen an").max(50, "Maximal 50 Zeichen");
+
+export const accountUpdateSchema = z.object({
+  name: nameSchema.optional(),
+  /** Benachrichtigungen zusätzlich per Mail */
+  emailNotifications: z.boolean().optional(),
+});
+export type AccountUpdateInput = z.infer<typeof accountUpdateSchema>;
+
+export interface AccountDto {
+  name: string;
+  email: string;
+  emailNotifications: boolean;
+  /** false = Konto ohne Passwort (z. B. nur Magic Link); Passwort lässt sich dann per Mail-Link festlegen */
+  hasPassword: boolean;
+}
+
+// ---------------------------------------------------------------------------
 // Gruppen & Einladungen
 // ---------------------------------------------------------------------------
 
@@ -211,6 +232,8 @@ export interface ViewWishDto {
   reservation: ReservationView;
   /** nur bei reserved_by_me: Wunsch wurde seit der Reservierung geändert */
   changedSinceReservation: boolean;
+  /** nur bei reserved_by_me: als gekauft markiert am (ISO), sonst immer null */
+  purchasedAt: string | null;
 }
 
 export interface WishlistViewDto {
@@ -219,6 +242,9 @@ export interface WishlistViewDto {
   sharedGroups: ProfileGroupDto[];
   wishes: ViewWishDto[];
 }
+
+/** Eigene Reservierung als gekauft markieren (true) oder zurücknehmen (false) */
+export const purchasedSchema = z.object({ purchased: z.boolean() });
 
 /**
  * Zustand einer eigenen Reservierung:
@@ -235,6 +261,8 @@ export interface MyReservationDto {
   images: WishImageDto[];
   profile: { id: string; displayName: string };
   reservedAt: string;
+  /** als gekauft markiert am (ISO) oder null */
+  purchasedAt: string | null;
   state: MyReservationState;
 }
 
@@ -404,6 +432,8 @@ export interface GuestReservationDto {
   priceCents: number | null;
   links: WishLinkDto[];
   images: WishImageDto[];
+  /** als gekauft markiert am (ISO) oder null */
+  purchasedAt: string | null;
   state: Exclude<MyReservationState, "no_access">;
 }
 
