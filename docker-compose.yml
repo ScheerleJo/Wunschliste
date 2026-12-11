@@ -51,9 +51,13 @@ services:
     ports:
       - "8025:8025"
 
+# Feste Volume-Namen, unabhängig vom Stack- bzw. Projektnamen: Ein umbenannter Stack findet so seine Daten wieder.
+# APP_ENV (z. B. prod oder dev) muss gesetzt sein, sonst bricht docker compose ab, statt leere Volumes anzulegen.
 volumes:
   db:
+    name: sv-wunschbaum_${APP_ENV:?APP_ENV setzen (z. B. prod oder dev)}_db
   uploads:
+    name: sv-wunschbaum_${APP_ENV:?APP_ENV setzen (z. B. prod oder dev)}_uploads
 
 secrets:
   fontawesome_token:

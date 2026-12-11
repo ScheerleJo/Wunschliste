@@ -66,6 +66,7 @@ Mindestens diese Werte setzen:
 APP_URL=https://wunschbaum.basislager.cloud
 BETTER_AUTH_SECRET=...        # erzeugen mit: openssl rand -base64 32
 POSTGRES_PASSWORD=...         # erzeugen mit: openssl rand -hex 24
+APP_ENV=prod                  # bestimmt die Volume-Namen, Dev-Stack: dev
 APP_PORT=3000
 IP_HEADERS=cf-connecting-ip   # Cloudflare (orange Wolke) davor; ohne Cloudflare: x-real-ip
 FONTAWESOME_PACKAGE_TOKEN=... # fontawesome.com → Konto → Package Tokens (nur zum Bauen nötig)
@@ -78,6 +79,10 @@ MAIL_FROM="Wunschbaum <postfach@deine-domain.de>"
 ```
 
 `DATABASE_URL` und `UPLOAD_DIR` setzt die `docker-compose.yml` selbst (die Datenbank-Adresse wird aus `POSTGRES_PASSWORD` gebildet, Sonderzeichen im Passwort sind erlaubt), die Zeilen aus der Vorlage werden ignoriert.
+
+**Zu `APP_ENV`:** Die Volumes heißen fest `sv-wunschbaum_<APP_ENV>_db` und `sv-wunschbaum_<APP_ENV>_uploads`, unabhängig vom
+Ordner- bzw. Stack-Namen. Wird der Stack umbenannt, findet er seine Daten also wieder. Fehlt `APP_ENV`, bricht `docker compose`
+mit einer Meldung ab, statt still leere Volumes anzulegen. In Komodo `APP_ENV` in den Environment-Variablen des Stacks setzen.
 
 **Zu `FONTAWESOME_PACKAGE_TOKEN`:** Die Icons kommen aus Font Awesome Pro. Beim `docker compose up -d --build` wird
 der Token als *Build-Secret* an `pnpm install` übergeben. Er landet nicht im fertigen Image, nicht in dessen Verlauf und
@@ -252,6 +257,7 @@ Neben Produktiv kann ein zweiter Stack (z. B. `sv-wunschbaum_dev`) einen Entwick
 - **Keine echten Mails:** Alle Mails landen in Mailpit (Port 8025).
 - **Automatisch aktuell:** Bei jedem Push auf den Branch deployt er neu, sobald in GitHub der Webhook aus Komodo eingetragen ist.
 - **Eigene Geheimnisse:** eigenes `POSTGRES_PASSWORD` und `BETTER_AUTH_SECRET`, nicht die von Produktiv.
+- **Eigene Volumes:** `APP_ENV=dev` setzen (Produktiv: `APP_ENV=prod`), sonst teilen sich beide Stacks Datenbank und Bilder.
 - **Stack-Destroy löscht keine Volumes:** Ein geändertes `POSTGRES_PASSWORD` wirkt erst bei einem leeren Datenbank-Volume, siehe Fehlersuche.
 
 ## 10. Aktualisieren
