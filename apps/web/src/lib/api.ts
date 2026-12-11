@@ -193,6 +193,8 @@ export const notificationsApi = {
   list: () => api<NotificationListDto>("/notifications"),
   read: (id: string) => api(`/notifications/${id}/read`, json("POST")),
   readAll: () => api("/notifications/read-all", json("POST")),
+  remove: (id: string) => api(`/notifications/${id}`, json("DELETE")),
+  removeAll: () => api("/notifications", json("DELETE")),
 };
 
 // ---- System-Admin (eigene Sitzung, Cookie nur für /api/admin) --------------------

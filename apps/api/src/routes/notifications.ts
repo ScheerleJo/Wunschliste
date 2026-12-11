@@ -48,3 +48,15 @@ notificationRoutes.post("/notifications/read-all", async (c) => {
     .where(and(eq(notification.userId, u.id), isNull(notification.readAt)));
   return c.json({ ok: true });
 });
+
+notificationRoutes.delete("/notifications/:id", async (c) => {
+  const u = requireUser(c);
+  await db.delete(notification).where(and(eq(notification.id, c.req.param("id")), eq(notification.userId, u.id)));
+  return c.json({ ok: true });
+});
+
+notificationRoutes.delete("/notifications", async (c) => {
+  const u = requireUser(c);
+  await db.delete(notification).where(eq(notification.userId, u.id));
+  return c.json({ ok: true });
+});
