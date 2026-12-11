@@ -3,6 +3,9 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { APP_NAME, APP_TAGLINE } from "../../packages/shared/src/index.ts";
 
+/** Bei geänderten Icons hochzählen (auch in index.html), damit Handys sie neu laden */
+const ICON_VERSION = 2;
+
 /** Manifest für "Zum Home-Bildschirm": eigenes App-Fenster, Name und Icons */
 const manifest = () =>
   JSON.stringify(
@@ -17,10 +20,11 @@ const manifest = () =>
       background_color: "#fafaf9",
       theme_color: "#b91c1c",
       icons: [
-        { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
-        { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
-        { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
-        { src: "/favicon.svg", sizes: "any", type: "image/svg+xml" },
+        // Nur PNG: iPhone kann SVG nicht als Homescreen-Icon nutzen und fällt sonst auf einen Buchstaben zurück.
+        // ?v=… erzwingt neues Laden, falls ein Gerät die Icon-Adresse schon (ohne Bild) zwischengespeichert hat.
+        { src: `/icon-192.png?v=${ICON_VERSION}`, sizes: "192x192", type: "image/png" },
+        { src: `/icon-512.png?v=${ICON_VERSION}`, sizes: "512x512", type: "image/png" },
+        { src: `/icon-maskable-512.png?v=${ICON_VERSION}`, sizes: "512x512", type: "image/png", purpose: "maskable" },
       ],
     },
     null,
