@@ -247,11 +247,12 @@ docker compose restart app
 
 ## 9c. Development-Stack in Komodo
 
-`deploy/komodo/wunschbaum-dev.toml` beschreibt einen zweiten Stack `sv-wunschbaum_dev`, der den Claude-Branch baut.
+Neben Produktiv kann ein zweiter Stack (z. B. `sv-wunschbaum_dev`) einen Entwicklungs-Branch bauen. Die Komodo-Konfiguration dafür liegt nicht in diesem Repository. Empfohlen:
 - **Getrennt von Prod:** eigene Datenbank und Bilder, eigener Port 3010 und eine eigene Subdomain `wunschbaum-dev.basislager.cloud`.
 - **Keine echten Mails:** Alle Mails landen in Mailpit (Port 8025).
 - **Automatisch aktuell:** Bei jedem Push auf den Branch deployt er neu, sobald in GitHub der Webhook aus Komodo eingetragen ist.
-- **Einrichtung:** Die nötigen Komodo-Variablen und Platzhalter stehen oben in der Datei.
+- **Eigene Geheimnisse:** eigenes `POSTGRES_PASSWORD` und `BETTER_AUTH_SECRET`, nicht die von Produktiv.
+- **Stack-Destroy löscht keine Volumes:** Ein geändertes `POSTGRES_PASSWORD` wirkt erst bei einem leeren Datenbank-Volume, siehe Fehlersuche.
 
 ## 10. Aktualisieren
 
@@ -270,6 +271,7 @@ Datenbank-Änderungen werden beim Start automatisch eingespielt.
 
 | Problem | Ursache / Lösung |
 |---|---|
+| App startet nicht, „Datenbank-Passwort falsch (28P01)“ | `POSTGRES_PASSWORD` passt nicht zum Passwort, mit dem das Datenbank-Volume beim ersten Start angelegt wurde (spätere Änderungen und Stack-Destroy ändern es nicht). Im Container setzen: `docker compose exec db sh`, dann `psql -U wunschliste -v pw="$POSTGRES_PASSWORD"` und `ALTER USER wunschliste PASSWORD :'pw';`. Bei einer leeren Test-Datenbank geht auch: Stack stoppen, nur ihr Volume löschen, neu deployen |
 | Bild-Upload bricht ab, Fehler 413 | `client_max_body_size 20m;` im Nginx Proxy Manager unter *Advanced* fehlt |
 | NPM zeigt „Congratulations! … host that isn't set up yet“ | Der Proxy Host ist nicht aktiv: Status rot/grau, Domain nicht als Kärtchen übernommen oder Zertifikat fehlgeschlagen. Eintrag neu anlegen bzw. erst ohne SSL speichern. Test vom PC: `curl -4 -H "Host: wunschbaum.basislager.cloud" http://<IP-des-NPM>` |
 | Lokal `SSL_ERROR_UNRECOGNIZED_NAME_ALERT` | Wie oben: Der NPM hat für den Namen keinen aktiven Host bzw. kein Zertifikat |
