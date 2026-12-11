@@ -2,13 +2,13 @@
  * Automatische Erinnerungen:
  *  - wenige freie Wünsche (direkt nach einer Reservierung, nur wer es eingeschaltet hat)
  *  - eigener Geburtstag (4 Wochen vorher: Liste füllen) und Geburtstage in den Gruppen (10 Tage vorher)
- *  - Events mit „Erinnerung X Tage vorher“
+ *  - Events mit Erinnerungsdatum (ab diesem Tag, solange das Event noch bevorsteht)
  *
  * Geburtstage und Events prüft ein täglicher Job (startReminderScheduler). Jede Erinnerung wird vorher in
  * reminder_log eingetragen; der eindeutige Schlüssel sorgt dafür, dass sie nur einmal verschickt wird, auch wenn
  * der Job öfter läuft oder die App neu startet.
  */
-import { and, desc, eq, gte, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, lte, ne } from "drizzle-orm";
 import { formatBirthday } from "@wunschliste/shared";
 import { db } from "../db/index.ts";
 import { event, eventParticipant, group, groupMember, profile, reminderLog, reservation, wish } from "../db/schema.ts";
@@ -209,11 +209,11 @@ async function eventReminders(today: Ymd) {
     .select({ e: event, groupName: group.name })
     .from(event)
     .innerJoin(group, eq(group.id, event.groupId))
-    .where(and(isNotNull(event.reminderDaysBefore), isNotNull(event.date), gte(event.date, todayIso), ne(event.status, "closed")));
+    .where(and(isNotNull(event.reminderDate), isNotNull(event.date), gte(event.date, todayIso), lte(event.reminderDate, todayIso), ne(event.status, "closed")));
   for (const { e, groupName } of events) {
     const [y, m, d] = e.date!.split("-").map(Number);
     const days = daysBetween(today, { y: y!, m: m!, d: d! });
-    if (days < 1 || days > e.reminderDaysBefore!) continue;
+    if (days < 1) continue;
     if (!(await claim("event", `${e.id}:${e.date}`, null))) continue;
 
     // Pro Benutzer eine Erinnerung, auch wenn er mehrere Teilnehmende (z. B. seine Kinder) vertritt

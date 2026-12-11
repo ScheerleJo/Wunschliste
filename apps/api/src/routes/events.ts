@@ -300,7 +300,7 @@ eventRoutes.post("/groups/:groupId/events", async (c) => {
         date: input.date || null,
         budgetMinCents: input.budgetMinCents ?? null,
         budgetMaxCents: input.budgetMaxCents ?? null,
-        reminderDaysBefore: input.reminderDaysBefore ?? null,
+        reminderDate: (input.date && input.reminderDate) || null,
         createdByUserId: u.id,
       })
       .returning();
@@ -343,7 +343,7 @@ eventRoutes.get("/events/:eventId", async (c) => {
   const body: EventDetailDto = {
     ...summary!,
     description: e.description,
-    reminderDaysBefore: e.reminderDaysBefore,
+    reminderDate: e.reminderDate,
     createdByName: creator[0]?.name ?? null,
     canManage: ev.canManage,
     participants: participants.map((p) => ({ profileId: p.profileId, displayName: p.displayName, managed: p.userId === null })),
@@ -381,7 +381,12 @@ eventRoutes.patch("/events/:eventId", async (c) => {
       date: input.date || null,
       budgetMinCents: input.budgetMinCents ?? null,
       budgetMaxCents: input.budgetMaxCents ?? null,
-      ...(input.reminderDaysBefore !== undefined ? { reminderDaysBefore: input.reminderDaysBefore } : {}),
+      // Ohne Datum keine Erinnerung; wird reminderDate nicht mitgeschickt (ältere Clients), bleibt sie, solange sie vor dem Datum liegt
+      ...(input.reminderDate !== undefined
+        ? { reminderDate: (input.date && input.reminderDate) || null }
+        : !input.date || (ev.e.reminderDate && ev.e.reminderDate >= input.date)
+          ? { reminderDate: null }
+          : {}),
     })
     .where(eq(event.id, ev.e.id));
   return c.json({ ok: true });

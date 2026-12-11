@@ -103,8 +103,9 @@ aufgenommen):
   - **10 Tage vorher** an alle, die eine Gruppe mit der Person teilen, einmal pro Person, mit Link zur Liste und
     Alter, falls das Jahr bekannt ist.
   - Am 29. Februar Geborene werden in anderen Jahren zum 28. Februar erinnert.
-- **Event-Erinnerung:** Organisatoren stellen pro Event „X Tage vorher erinnern“ ein (Standard für neue Events: 21,
-  leer = aus, nur mit Datum). Alle Teilnehmenden bekommen einmal den Hinweis, ihre Liste zu füllen;
+- **Event-Erinnerung:** Organisatoren wählen pro Event ein Erinnerungsdatum (`event.reminder_date`, muss vor dem
+  Event-Datum liegen; Vorschlag für neue Events: 3 Wochen vorher, leer = aus, nur mit Datum). Ab diesem Tag verschickt
+  der Job die Erinnerung, solange das Event noch bevorsteht. Alle Teilnehmenden bekommen einmal den Hinweis, ihre Liste zu füllen;
   Erziehungsberechtigte eine gebündelte Nachricht für sich und ihre Kinder.
 - **Wenige Wünsche frei** (Opt-in, verrät bewusst, dass reserviert wurde): Nach jeder Reservierung (auch über geteilte
   Links) wird geprüft, ob höchstens 2 aktive Wünsche frei sind. Dann kommt ein Hinweis ohne Zahlen an den Besitzer bzw.

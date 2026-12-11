@@ -139,9 +139,10 @@ und wählst danach, **ob gewichtelt wird**. Das lässt sich auf der Event-Seite 
 
 ### Für Organisatoren
 
-**Erinnerung:** Hat das Event ein Datum, kannst du einstellen, wie viele Tage vorher alle Teilnehmenden erinnert werden,
-ihre Wunschliste zu füllen (bei neuen Events 21 Tage). Feld leer lassen = keine Erinnerung. So können Familien, die früher
-feiern oder mehr Vorlauf wollen, das selbst festlegen.
+**Erinnerung:** Hat das Event ein Datum, wählst du daneben im zweiten Kalender den Tag, an dem alle Teilnehmenden
+erinnert werden, ihre Wunschliste zu füllen (bei neuen Events wird 3 Wochen vorher vorgeschlagen). Der Tag muss vor dem
+Event liegen. Feld leer lassen = keine Erinnerung. So können Familien, die früher feiern oder mehr Vorlauf wollen, das
+selbst festlegen.
 
 Wer das Event angelegt hat oder Gruppen-Admin ist, sieht den Bereich **⚙️ Organisation**:
 

@@ -7,6 +7,24 @@ import { Icon } from "./Icon.tsx";
 
 const toInput = (cents: number | null | undefined) => (cents == null ? "" : formatPrice(cents).replace(/\s?€/, ""));
 
+/** YYYY-MM-DD um days Tage verschieben */
+function shiftDate(ymd: string, days: number) {
+  const d = new Date(`${ymd}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+const todayIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+/** Vorschlag für neue Events: 3 Wochen vorher, aber nicht in der Vergangenheit */
+function suggestReminder(date: string) {
+  const today = todayIso();
+  if (!date || date <= today) return "";
+  const suggestion = shiftDate(date, -21);
+  return suggestion < today ? today : suggestion;
+}
+
 /** Formular für neue bzw. bestehende Events */
 export function EventForm({
   initial,
@@ -29,8 +47,9 @@ export function EventForm({
   const [min, setMin] = useState(toInput(initial?.budgetMinCents));
   const [max, setMax] = useState(toInput(initial?.budgetMaxCents));
   const [description, setDescription] = useState(initial?.description ?? "");
-  // Neue Events: standardmäßig 3 Wochen vorher erinnern; leer = keine Erinnerung
-  const [reminder, setReminder] = useState(initial ? (initial.reminderDaysBefore?.toString() ?? "") : "21");
+  // Erinnerungsdatum; leer = keine Erinnerung. Bei neuen Events folgt der Vorschlag dem Datum, bis man ihn selbst ändert.
+  const [reminder, setReminder] = useState(initial?.reminderDate ?? "");
+  const [reminderTouched, setReminderTouched] = useState(!!initial);
   const [error, setError] = useState<string | null>(null);
   const discardsDraw = initial?.type === "secret_santa" && initial.status !== "draft" && type === "standard";
 
@@ -41,9 +60,8 @@ export function EventForm({
     const budgetMinCents = parsePriceToCents(min);
     const budgetMaxCents = parsePriceToCents(max);
     if (budgetMinCents === undefined || budgetMaxCents === undefined) return setError("Bitte gib das Budget als Zahl an, z. B. 25");
-    const reminderDaysBefore = reminder.trim() === "" ? null : Number(reminder);
-    if (reminderDaysBefore !== null && !Number.isInteger(reminderDaysBefore)) return setError("Bitte gib die Erinnerung in ganzen Tagen an");
-    const parsed = eventInputSchema.safeParse({ type, name, date: date || null, budgetMinCents, budgetMaxCents, description, reminderDaysBefore });
+    const reminderDate = date && reminder ? reminder : null;
+    const parsed = eventInputSchema.safeParse({ type, name, date: date || null, budgetMinCents, budgetMaxCents, description, reminderDate });
     if (!parsed.success) return setError(parsed.error.issues[0]!.message);
     setError(null);
     onSubmit(gid, parsed.data);
@@ -69,25 +87,38 @@ export function EventForm({
         </label>
       )}
       <Field label="Name" placeholder="z. B. Wichteln Weihnachten 2026" value={name} onChange={(e) => setName(e.target.value)} />
-      <Field label="Datum (optional)" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-      {date && (
-        <div>
-          <label className="flex flex-wrap items-center gap-2 text-sm text-stone-700">
-            <Icon name="bell" />
-            Alle Teilnehmenden
-            <input
-              className="w-16 rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-center text-base"
-              inputMode="numeric"
-              maxLength={2}
-              value={reminder}
-              onChange={(e) => setReminder(e.target.value.replace(/\D/g, ""))}
-              aria-label="Tage vorher"
-            />
-            Tage vorher erinnern, ihre Wunschliste zu füllen
-          </label>
-          <p className="mt-1 text-xs text-stone-500">Leer lassen, wenn niemand erinnert werden soll.</p>
-        </div>
-      )}
+      <div className="grid grid-cols-2 gap-3">
+        <Field
+          label="Datum (optional)"
+          type="date"
+          value={date}
+          onChange={(e) => {
+            setDate(e.target.value);
+            if (!reminderTouched) setReminder(suggestReminder(e.target.value));
+          }}
+        />
+        <Field
+          label="Erinnerung (optional)"
+          type="date"
+          value={date ? reminder : ""}
+          disabled={!date}
+          max={date ? shiftDate(date, -1) : undefined}
+          onChange={(e) => {
+            setReminder(e.target.value);
+            setReminderTouched(true);
+          }}
+        />
+      </div>
+      <p className="-mt-2 flex gap-1.5 text-xs text-stone-500">
+        <Icon name="bell" className="mt-0.5" />
+        <span>
+          {!date
+            ? "Mit Datum kannst du einen Tag wählen, an dem alle Teilnehmenden erinnert werden, ihre Wunschliste zu füllen."
+            : reminder
+              ? "An diesem Tag werden alle Teilnehmenden erinnert, ihre Wunschliste zu füllen. Leer lassen für keine Erinnerung."
+              : "Keine Erinnerung. Wähle einen Tag, an dem alle Teilnehmenden erinnert werden, ihre Wunschliste zu füllen."}
+        </span>
+      </p>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Budget ab €" inputMode="decimal" value={min} onChange={(e) => setMin(e.target.value)} placeholder="optional" />
         <Field label="Budget bis €" inputMode="decimal" value={max} onChange={(e) => setMax(e.target.value)} placeholder="optional" />

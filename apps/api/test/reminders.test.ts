@@ -156,7 +156,7 @@ describe("Geburtstage", () => {
 });
 
 describe("Event-Erinnerung", () => {
-  it("X Tage vorher an alle Teilnehmenden, einmal pro Person, Kinder gebündelt", async () => {
+  it("ab dem Erinnerungsdatum an alle Teilnehmenden, einmal pro Person, Kinder gebündelt", async () => {
     const kid = (await call(anna, "POST", "/children", { displayName: "Mia", birthday: { day: 2, month: 5, year: 2020 } })).body.id as string;
     await db.insert(groupMember).values({ groupId: familie, profileId: kid });
     expect((await call(anna, "GET", `/children/${kid}`)).body.birthday).toEqual({ day: 2, month: 5, year: 2020 });
@@ -165,9 +165,9 @@ describe("Event-Erinnerung", () => {
       type: "standard",
       name: "Weihnachten",
       date: "2027-12-24",
-      reminderDaysBefore: 21,
+      reminderDate: "2027-12-04",
     });
-    expect((await call(ben, "GET", `/events/${ev.body.id}`)).body.reminderDaysBefore).toBe(21);
+    expect((await call(ben, "GET", `/events/${ev.body.id}`)).body.reminderDate).toBe("2027-12-04");
 
     await runDailyReminders(new Date("2027-12-01T10:00:00Z")); // 23 Tage vorher
     expect(await notificationsOf(ben)).toEqual([]);
@@ -185,8 +185,20 @@ describe("Event-Erinnerung", () => {
     await runDailyReminders(new Date("2027-12-20T10:00:00Z"));
     expect(await notificationsOf(ben)).toEqual([]);
 
-    await call(anna, "PATCH", `/events/${ev.body.id}`, { type: "standard", name: "Party", date: "2027-12-24", reminderDaysBefore: 7 });
+    await call(anna, "PATCH", `/events/${ev.body.id}`, { type: "standard", name: "Party", date: "2027-12-24", reminderDate: "2027-12-17" });
     await runDailyReminders(new Date("2027-12-20T10:00:00Z"));
     expect(await notificationsOf(ben)).toEqual(["Party: in 4 Tagen ist es so weit"]);
+  });
+
+  it("Erinnerung muss vor dem Event-Datum liegen und braucht ein Datum", async () => {
+    const base = { type: "standard", name: "Party" };
+    expect((await call(anna, "POST", `/groups/${familie}/events`, { ...base, date: "2027-12-24", reminderDate: "2027-12-24" })).status).toBe(400);
+    expect((await call(anna, "POST", `/groups/${familie}/events`, { ...base, date: "2027-12-24", reminderDate: "2027-12-30" })).status).toBe(400);
+    expect((await call(anna, "POST", `/groups/${familie}/events`, { ...base, reminderDate: "2027-12-20" })).status).toBe(400);
+
+    // Datum später ohne reminderDate entfernt bzw. vorverlegt: Erinnerung fällt weg
+    const ev = await call(anna, "POST", `/groups/${familie}/events`, { ...base, date: "2027-12-24", reminderDate: "2027-12-17" });
+    await call(anna, "PATCH", `/events/${ev.body.id}`, { ...base, date: "2027-12-10" });
+    expect((await call(anna, "GET", `/events/${ev.body.id}`)).body.reminderDate).toBeNull();
   });
 });

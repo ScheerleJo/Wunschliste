@@ -423,8 +423,8 @@ export const event = pgTable(
     date: date("date"),
     budgetMinCents: integer("budget_min_cents"),
     budgetMaxCents: integer("budget_max_cents"),
-    /** Teilnehmende so viele Tage vor dem Datum erinnern, ihre Liste zu füllen (null = keine Erinnerung) */
-    reminderDaysBefore: integer("reminder_days_before"),
+    /** An diesem Tag Teilnehmende erinnern, ihre Liste zu füllen (null = keine Erinnerung, liegt vor date) */
+    reminderDate: date("reminder_date"),
     status: eventStatus("status").notNull().default("draft"),
     createdByUserId: text("created_by_user_id").references(() => user.id, { onDelete: "set null" }),
     drawnAt: timestamp("drawn_at", { withTimezone: true }),

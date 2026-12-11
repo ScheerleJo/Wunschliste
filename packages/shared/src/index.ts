@@ -403,11 +403,19 @@ export const eventInputSchema = z
       .nullable(),
     budgetMinCents: optionalCents,
     budgetMaxCents: optionalCents,
-    /** Teilnehmende so viele Tage vorher erinnern, ihre Liste zu füllen (null = keine Erinnerung) */
-    reminderDaysBefore: z.number().int().min(1, "Mindestens 1 Tag").max(90, "Höchstens 90 Tage").optional().nullable(),
+    /** YYYY-MM-DD: an diesem Tag Teilnehmende erinnern, ihre Liste zu füllen (null = keine Erinnerung) */
+    reminderDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Ungültiges Erinnerungsdatum")
+      .optional()
+      .nullable(),
   })
   .refine((e) => e.budgetMinCents == null || e.budgetMaxCents == null || e.budgetMinCents <= e.budgetMaxCents, {
     message: "Das Mindestbudget darf nicht über dem Höchstbudget liegen",
+  })
+  .refine((e) => !e.reminderDate || !!e.date, { message: "Eine Erinnerung geht nur mit Event-Datum" })
+  .refine((e) => !e.reminderDate || !e.date || e.reminderDate < e.date, {
+    message: "Die Erinnerung muss vor dem Event-Datum liegen",
   });
 export type EventInput = z.input<typeof eventInputSchema>;
 
@@ -440,7 +448,8 @@ export interface EventAssignmentDto {
 
 export interface EventDetailDto extends EventSummaryDto {
   description: string | null;
-  reminderDaysBefore: number | null;
+  /** YYYY-MM-DD */
+  reminderDate: string | null;
   createdByName: string | null;
   canManage: boolean;
   participants: { profileId: string; displayName: string; managed: boolean }[];

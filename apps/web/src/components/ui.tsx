@@ -28,7 +28,7 @@ export function Field({ label, error, ...props }: InputHTMLAttributes<HTMLInputE
     <label className="block">
       <span className="mb-1 block text-sm font-medium text-stone-700">{label}</span>
       <input
-        className="block w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
+        className="block w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100 disabled:bg-stone-100 disabled:text-stone-400"
         {...props}
       />
       {error && <span className="mt-1 block text-sm text-brand-700">{error}</span>}
