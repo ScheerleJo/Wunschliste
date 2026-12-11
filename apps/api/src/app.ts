@@ -17,6 +17,8 @@ import { eventRoutes } from "./routes/events.ts";
 import { shareRoutes } from "./routes/shares.ts";
 import { notificationRoutes } from "./routes/notifications.ts";
 import { adminRoutes } from "./routes/admin.ts";
+import { accountRoutes } from "./routes/account.ts";
+import { ideaRoutes } from "./routes/ideas.ts";
 import { getOwnProfile } from "./services/profiles.ts";
 
 /** Lädt die Session (falls vorhanden) für alle API-Routen. */
@@ -63,6 +65,8 @@ app.route("/", childRoutes);
 app.route("/", eventRoutes);
 app.route("/", shareRoutes);
 app.route("/", notificationRoutes);
+app.route("/", accountRoutes);
+app.route("/", ideaRoutes);
 app.route("/admin", adminRoutes);
 
 app.onError((err, c) => {

@@ -58,7 +58,10 @@ export function AppLayout() {
             <NavLink
               to="/benachrichtigungen"
               aria-label={unread ? `Benachrichtigungen (${unread} ungelesen)` : "Benachrichtigungen"}
-              className="relative rounded-lg px-2.5 py-2 text-lg leading-none text-stone-600 hover:bg-stone-100"
+              title="Benachrichtigungen"
+              className={({ isActive }) =>
+                `relative flex items-center rounded-lg px-3 py-2 text-lg leading-none ${isActive ? "bg-brand-50 text-brand-700" : "text-stone-600 hover:bg-stone-100"}`
+              }
             >
               <Icon name="bell" />
               {unread > 0 && (
@@ -67,7 +70,17 @@ export function AppLayout() {
                 </span>
               )}
             </NavLink>
-            <span className="hidden text-stone-500 md:inline">{me?.user.name}</span>
+            <NavLink
+              to="/konto"
+              aria-label="Mein Konto"
+              title="Mein Konto"
+              className={({ isActive }) =>
+                `flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-stone-100 ${isActive ? "bg-brand-50 text-brand-700" : "text-stone-600"}`
+              }
+            >
+              <Icon name="account" className="text-lg leading-none" />
+              <span className="hidden md:inline">{me?.user.name}</span>
+            </NavLink>
             <button onClick={signOut} className="rounded-lg px-3 py-2 text-stone-600 hover:bg-stone-100">
               Abmelden
             </button>

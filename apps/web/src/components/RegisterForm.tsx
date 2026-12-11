@@ -21,6 +21,7 @@ export function RegisterForm({ inviteToken, handoverToken, callbackURL = "/", fi
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [registered, setRegistered] = useState(false);
+  const [lowWishes, setLowWishes] = useState(false);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -35,6 +36,7 @@ export function RegisterForm({ inviteToken, handoverToken, callbackURL = "/", fi
     setBusy(true);
     const { error } = await authClient.signUp.email({
       ...parsed.data,
+      emailLowWishes: lowWishes,
       callbackURL,
       fetchOptions: {
         headers: {
@@ -80,6 +82,16 @@ export function RegisterForm({ inviteToken, handoverToken, callbackURL = "/", fi
         onChange={set("password")}
         error={errors.password}
       />
+      <label className="flex items-start gap-2 text-sm text-stone-700">
+        <input type="checkbox" className="mt-0.5 accent-brand-700" checked={lowWishes} onChange={(e) => setLowWishes(e.target.checked)} />
+        <span>
+          Gib mir Bescheid, wenn auf meiner Wunschliste nur noch wenige Wünsche frei sind
+          <span className="block text-stone-500">
+            Dann weißt du, wann es Zeit für neue Ideen ist. Dadurch erfährst du allerdings, dass schon etwas reserviert wurde
+            (aber nie was oder von wem). Lässt sich jederzeit im Konto ändern.
+          </span>
+        </span>
+      </label>
       <Button type="submit" disabled={busy} className="w-full">
         {submitLabel}
       </Button>

@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Badge, Button, Card, Field, Spinner } from "../components/ui.tsx";
 import { childrenApi, groupsApi } from "../lib/api.ts";
 import { Icon } from "../components/Icon.tsx";
+import { BirthdayEditor } from "../components/BirthdayEditor.tsx";
+import type { BirthdayDto } from "@wunschliste/shared";
 
 export function ChildSettingsPage() {
   const { profileId = "" } = useParams();
@@ -57,6 +59,7 @@ export function ChildSettingsPage() {
       {error && <Alert>{error}</Alert>}
 
       <NameCard id={c.id} name={c.displayName} onSaved={refresh} onError={onError} />
+      <BirthdayCard id={c.id} name={c.displayName} birthday={c.birthday} onSaved={refresh} />
       <GroupsCard id={c.id} name={c.displayName} groups={c.groups} onChange={refresh} onError={onError} />
       <GuardiansCard id={c.id} guardians={c.guardians} onChange={refresh} onError={onError} />
       <HandoverCard id={c.id} name={c.displayName} pending={c.pendingHandover} onChange={refresh} onError={onError} />
@@ -96,6 +99,28 @@ function NameCard({ id, name, onSaved, onError }: CardProps & { name: string; on
           Speichern
         </Button>
       </form>
+    </Card>
+  );
+}
+
+function BirthdayCard({ id, name, birthday, onSaved }: { id: string; name: string; birthday: BirthdayDto | null; onSaved: () => Promise<unknown> }) {
+  const save = useMutation({ mutationFn: (b: BirthdayDto | null) => childrenApi.setBirthday(id, name, b) });
+  return (
+    <Card>
+      <h2 className="mb-1 flex items-center gap-2 font-semibold">
+        <Icon name="birthday" className="text-brand-700" />
+        Geburtstag
+      </h2>
+      <p className="mb-3 text-sm text-stone-600">
+        Die Gruppen sehen den Geburtstag auf der Liste und bekommen kurz vorher einen Hinweis. Du wirst ein paar Wochen vorher
+        erinnert, die Liste von {name} zu füllen.
+      </p>
+      <BirthdayEditor
+        value={birthday}
+        pending={save.isPending}
+        error={save.error?.message}
+        onSave={(b, done) => save.mutate(b, { onSuccess: async () => (await onSaved(), done()) })}
+      />
     </Card>
   );
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "reservation" ADD COLUMN "purchased_at" timestamp with time zone;

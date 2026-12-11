@@ -16,6 +16,7 @@ import { ChildSettingsPage } from "./pages/ChildSettingsPage.tsx";
 import { HandoverPage } from "./pages/HandoverPage.tsx";
 import { EventsPage } from "./pages/EventsPage.tsx";
 import { EventDetailPage } from "./pages/EventDetailPage.tsx";
+import { AccountPage } from "./pages/AccountPage.tsx";
 import { SharePage } from "./pages/SharePage.tsx";
 import { NotificationsPage } from "./pages/NotificationsPage.tsx";
 import { AdminPage } from "./pages/AdminPage.tsx";
@@ -26,6 +27,7 @@ import { HomePage } from "./pages/HomePage.tsx";
 import { StartPage } from "./pages/StartPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { RegisterPage } from "./pages/RegisterPage.tsx";
+import { UnsubscribePage } from "./pages/UnsubscribePage.tsx";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage.tsx";
 import { useMe } from "./lib/use-me.ts";
 import { safeRedirect } from "./lib/auth-client.ts";
@@ -63,6 +65,7 @@ const router = createBrowserRouter([
   { path: "/admin", element: <AdminPage /> },
   { path: "/passwort-vergessen", element: <ForgotPasswordPage /> },
   { path: "/passwort-zuruecksetzen", element: <ResetPasswordPage /> },
+  { path: "/abmelden", element: <UnsubscribePage /> },
   {
     element: (
       <RequireAuth>
@@ -80,6 +83,7 @@ const router = createBrowserRouter([
       { path: "/benachrichtigungen", element: <NotificationsPage /> },
       { path: "/events", element: <EventsPage /> },
       { path: "/events/:eventId", element: <EventDetailPage /> },
+      { path: "/konto", element: <AccountPage /> },
     ],
   },
   { path: "*", element: <Navigate to="/" replace /> },

@@ -1,4 +1,12 @@
 import type {
+  AccountDto,
+  AccountUpdateInput,
+  BirthdayDto,
+  GiftIdeaDto,
+  GiftIdeaInput,
+  GiftIdeaUpdateInput,
+  IdeaPersonDto,
+  UnsubscribePreviewDto,
   CreateInviteInput,
   AdminChildDto,
   AdminEventDto,
@@ -117,6 +125,7 @@ export const reservationsApi = {
   reserve: (wishId: string) => api(`/wishes/${wishId}/reserve`, json("POST")),
   release: (wishId: string) => api(`/wishes/${wishId}/reserve`, json("DELETE")),
   acknowledge: (wishId: string) => api(`/reservations/${wishId}/acknowledge`, json("POST")),
+  setPurchased: (wishId: string, purchased: boolean) => api(`/reservations/${wishId}/purchased`, json("PUT", { purchased })),
   mine: () => api<MyReservationDto[]>("/reservations"),
 };
 
@@ -125,6 +134,8 @@ export const childrenApi = {
   create: (displayName: string) => api<ProfileDto>("/children", json("POST", { displayName })),
   get: (id: string) => api<ChildDetailDto>(`/children/${id}`),
   rename: (id: string, displayName: string) => api(`/children/${id}`, json("PATCH", { displayName })),
+  setBirthday: (id: string, displayName: string, birthday: BirthdayDto | null) =>
+    api(`/children/${id}`, json("PATCH", { displayName, birthday })),
   remove: (id: string) => api(`/children/${id}`, json("DELETE")),
   candidates: (id: string) => api<PersonDto[]>(`/children/${id}/guardian-candidates`),
   addGuardian: (id: string, userId: string) => api(`/children/${id}/guardians`, json("POST", { userId })),
@@ -173,6 +184,8 @@ export const guestApi = {
   reserve: (t: string, wishId: string) => api(`/share/${t}/wishes/${wishId}/reserve`, json("POST")),
   release: (t: string, wishId: string) => api(`/share/${t}/wishes/${wishId}/reserve`, json("DELETE")),
   acknowledge: (t: string, wishId: string) => api(`/share/${t}/reservations/${wishId}/acknowledge`, json("POST")),
+  setPurchased: (t: string, wishId: string, purchased: boolean) =>
+    api(`/share/${t}/reservations/${wishId}/purchased`, json("PUT", { purchased })),
 };
 
 // ---- Benachrichtigungen ----------------------------------------------------------
@@ -180,6 +193,8 @@ export const notificationsApi = {
   list: () => api<NotificationListDto>("/notifications"),
   read: (id: string) => api(`/notifications/${id}/read`, json("POST")),
   readAll: () => api("/notifications/read-all", json("POST")),
+  remove: (id: string) => api(`/notifications/${id}`, json("DELETE")),
+  removeAll: () => api("/notifications", json("DELETE")),
 };
 
 // ---- System-Admin (eigene Sitzung, Cookie nur für /api/admin) --------------------
@@ -209,4 +224,28 @@ export const adminApi = {
   revokeInvite: (id: string) => api(`/admin/invites/${id}`, json("DELETE")),
   shares: () => api<AdminShareDto[]>("/admin/shares"),
   revokeShare: (id: string) => api(`/admin/shares/${id}`, json("DELETE")),
+};
+
+// ---- Konto -----------------------------------------------------------------
+
+export const accountApi = {
+  get: () => api<AccountDto>("/account"),
+  update: (input: AccountUpdateInput) => api<AccountDto>("/account", json("PATCH", input)),
+};
+
+// ---- Geschenkideen (privat) ----------------------------------------------------
+
+export const ideasApi = {
+  people: () => api<IdeaPersonDto[]>("/ideas/people"),
+  list: (profileId?: string | null) => api<GiftIdeaDto[]>(`/ideas${profileId ? `?profileId=${encodeURIComponent(profileId)}` : ""}`),
+  create: (input: GiftIdeaInput) => api<GiftIdeaDto>("/ideas", json("POST", input)),
+  update: (id: string, input: GiftIdeaUpdateInput) => api<GiftIdeaDto>(`/ideas/${id}`, json("PATCH", input)),
+  remove: (id: string) => api(`/ideas/${id}`, json("DELETE")),
+};
+
+// ---- Mails abbestellen (ohne Anmeldung) ---------------------------------------
+
+export const unsubscribeApi = {
+  preview: (token: string) => api<UnsubscribePreviewDto>(`/unsubscribe?token=${encodeURIComponent(token)}`),
+  confirm: (token: string) => api(`/unsubscribe?token=${encodeURIComponent(token)}`, json("POST")),
 };

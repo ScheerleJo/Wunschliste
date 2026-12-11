@@ -71,6 +71,10 @@ Trag in **Deine Wahl** ein, was du lieber möchtest. Leer lassen heißt: Vorschl
 | ⏱ | Abmelde-Timer | Admin-Kopfzeile | `faStopwatch` | duotone |
 | ▾ (SVG) | Gruppe auf-/zuklappen | Startseite | `faChevronDown` | clasic |
 | 👋 | Begrüßung „Hallo …“ | Startseite | `faHandWave` | duotone |
+| 🛍 | Geschenk als gekauft markiert | Reservierungen, fremde Listen, Gast-Link | `faBagShopping` | duotone |
+| 👤 | Konto-Ansicht | Kopfzeile, Menü, Konto-Seite | `faCircleUser` | duotone |
+| 🔑 | Passwort | Konto-Seite | `faKey` | classic |
+| ⇥ | auf allen Geräten abmelden | Konto-Seite | `faRightFromBracket` | classic |
 
 ### Umgesetzt (Font Awesome Pro)
 

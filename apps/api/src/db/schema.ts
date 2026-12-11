@@ -37,6 +37,16 @@ export const user = pgTable("user", {
   image: text("image"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
+  /** Benachrichtigungen zusätzlich per Mail (eigene Spalte, nicht Teil von Better Auth) */
+  emailNotifications: boolean("email_notifications").notNull().default(true),
+  /** Mail, wenn auf der eigenen Liste nur noch wenige Wünsche frei sind (verrät Reservierungen, deshalb nur auf Wunsch) */
+  emailLowWishes: boolean("email_low_wishes").notNull().default(false),
+  /** Erinnerung vor dem eigenen Geburtstag (bzw. dem der verwalteten Kinder), die Liste zu füllen */
+  emailBirthdayReminder: boolean("email_birthday_reminder").notNull().default(true),
+  /** Hinweis, wenn in den eigenen Gruppen bald jemand Geburtstag hat */
+  emailGroupBirthdays: boolean("email_group_birthdays").notNull().default(true),
+  /** Erinnerung vor einem Event, die eigene Liste zu füllen */
+  emailEventReminders: boolean("email_event_reminders").notNull().default(true),
 });
 
 export const session = pgTable(
@@ -104,8 +114,14 @@ export const profile = pgTable("profile", {
   userId: text("user_id")
     .unique()
     .references(() => user.id, { onDelete: "set null" }),
+  /** Geburtstag: Tag und Monat, Jahr optional (alle drei null = nicht angegeben) */
+  birthDay: integer("birth_day"),
+  birthMonth: integer("birth_month"),
+  birthYear: integer("birth_year"),
   createdAt: createdAt(),
-});
+}, (t) => [
+  check("profile_birthday_complete", sql`(${t.birthDay} IS NULL) = (${t.birthMonth} IS NULL) AND (${t.birthYear} IS NULL OR ${t.birthDay} IS NOT NULL)`),
+]);
 
 export const profileGuardian = pgTable(
   "profile_guardian",
@@ -291,6 +307,8 @@ export const reservation = pgTable(
     createdAt: createdAt(),
     /** Reservierender hat den Hinweis "Wunsch wurde geändert" bis zu diesem Zeitpunkt gesehen */
     acknowledgedAt: timestamp("acknowledged_at", { withTimezone: true }),
+    /** Reservierender hat das Geschenk als gekauft markiert. Nur für ihn selbst sichtbar, nie für den Besitzer. */
+    purchasedAt: timestamp("purchased_at", { withTimezone: true }),
   },
   (t) => [
     check("reservation_one_owner", sql`(${t.reservedByUserId} IS NULL) <> (${t.reservedByShareLinkId} IS NULL)`),
@@ -344,6 +362,47 @@ export const notification = pgTable(
   (t) => [index("notification_user_idx").on(t.userId, t.createdAt)],
 );
 
+/**
+ * Versandprotokoll für automatische Erinnerungen (Geburtstag, Event, wenige freie Wünsche).
+ * Der eindeutige Schlüssel verhindert, dass dieselbe Erinnerung doppelt verschickt wird.
+ */
+export const reminderLog = pgTable(
+  "reminder_log",
+  {
+    /** z. B. birthday_self, birthday_group, event, low_wishes */
+    kind: text("kind").notNull(),
+    /** z. B. "<profileId>:2027" oder "<eventId>:2026-12-24:<userId>" */
+    key: text("key").notNull(),
+    profileId: text("profile_id").references(() => profile.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.kind, t.key] }), index("reminder_log_profile_idx").on(t.profileId, t.kind)],
+);
+
+// ---------------------------------------------------------------------------
+// Geschenkideen: private Notizen zu einer Person, nur für den Verfasser sichtbar
+// ---------------------------------------------------------------------------
+
+export const giftIdea = pgTable(
+  "gift_idea",
+  {
+    id: id(),
+    authorUserId: text("author_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    profileId: text("profile_id")
+      .notNull()
+      .references(() => profile.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    url: text("url"),
+    /** als verschenkt abgehakt (bleibt erhalten, wird aber ausgeblendet) */
+    givenAt: timestamp("given_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("gift_idea_author_idx").on(t.authorUserId, t.profileId)],
+);
+
 // ---------------------------------------------------------------------------
 // Events (Wichteln oder freies Schenken)
 // ---------------------------------------------------------------------------
@@ -364,6 +423,8 @@ export const event = pgTable(
     date: date("date"),
     budgetMinCents: integer("budget_min_cents"),
     budgetMaxCents: integer("budget_max_cents"),
+    /** An diesem Tag Teilnehmende erinnern, ihre Liste zu füllen (null = keine Erinnerung, liegt vor date) */
+    reminderDate: date("reminder_date"),
     status: eventStatus("status").notNull().default("draft"),
     createdByUserId: text("created_by_user_id").references(() => user.id, { onDelete: "set null" }),
     drawnAt: timestamp("drawn_at", { withTimezone: true }),

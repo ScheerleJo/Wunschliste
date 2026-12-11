@@ -48,7 +48,9 @@ apps/api/
       draw.ts           ★ Wichtel-Algorithmus (reine Funktion)
       images.ts         Bildverarbeitung und -ablage
       event-membership.ts  Neues Gruppenmitglied: laufende Events ergänzen oder Organisatoren benachrichtigen
-      notifications.ts     Benachrichtigung in der App + Mail
+      notifications.ts     Benachrichtigung in der App + Mail (mit Abmelde-Link je Mail-Einstellung)
+      reminders.ts         Erinnerungen: wenige freie Wünsche, Geburtstage, Events; täglicher Job
+      unsubscribe.ts       signierte Abmelde-Links für Mails
       groups.ts, invites.ts, profiles.ts, handover.ts
     routes/             eine Datei pro Fachbereich
   drizzle/              generierte SQL-Migrationen (nicht von Hand ändern)
@@ -97,6 +99,8 @@ Alle Endpunkte liegen unter `/api` und brauchen (außer Auth, Health und Vorscha
 | Haushalte | `GET/POST /groups/:id/households`, `PUT/DELETE /households/:id` |
 | Teilen (Besitzer) | `GET/POST /profiles/:id/shares`, `DELETE /shares/:id` |
 | Teilen (Gäste, ohne Login) | `GET /share/:token`, `POST/DELETE /share/:token/wishes/:wishId/reserve`, `POST /share/:token/reservations/:wishId/acknowledge`, `GET /share/:token/images/:id[/thumb]` (Identität = Link-Token) |
+| Konto | `GET/PATCH /account`, `GET/POST /unsubscribe?token=…` (ohne Anmeldung) |
+| Geschenkideen | `GET /ideas[?profileId=…]`, `GET /ideas/people`, `POST /ideas`, `PATCH/DELETE /ideas/:id` (nur eigene) |
 | Benachrichtigungen | `GET /notifications`, `POST /notifications/:id/read`, `POST /notifications/read-all` |
 | Admin | `POST /admin/login`, `POST /admin/logout`, `GET /admin/me`, `GET /admin/stats`, `/admin/users[/:id[/password\|/logout]]`, `/admin/groups[/:id[/members/:profileId]]`, `/admin/children[/:id[/guardians[/:userId]]]`, `/admin/events/:id`, `/admin/invites/:id`, `/admin/shares/:id`. Eigene Sitzung (`services/admin-auth.ts`), Konten per `pnpm admin` (`src/admin-cli.ts`) |
 | Events | `GET /events`, `POST /groups/:id/events`, `GET/PATCH/DELETE /events/:id`, `PUT /events/:id/type`, `PUT /events/:id/participants`, `PUT /events/:id/exclusions`, `POST /events/:id/draw`, `POST /events/:id/reset`, `POST /events/:id/reveal` |
@@ -133,10 +137,12 @@ pnpm test        # legt die Datenbank "wunschliste_test" neu an (PostgreSQL muss
 pnpm typecheck
 ```
 
-- 107 Integrationstests decken vor allem die Sicherheitsregeln ab: Wer sieht was, wer darf was,
+- Integrationstests decken vor allem die Sicherheitsregeln ab: Wer sieht was, wer darf was,
   Geheimhaltung von Reservierungen und Wichtel-Zuordnungen.
 - `test/helpers.ts` bietet `createUser`, `call(user, method, path, body)`, `upload` und `fetchRaw`.
 - Die Tests laufen nacheinander und leeren die Datenbank vor jedem Test (`resetDb`).
+- Ohne `SMTP_HOST` landen Mails in `outbox` aus `src/mail.ts`, Tests können dort nachsehen.
+- Erinnerungen testet man mit `runDailyReminders(new Date("…"))` und festem Datum.
 
 ## Konventionen
 

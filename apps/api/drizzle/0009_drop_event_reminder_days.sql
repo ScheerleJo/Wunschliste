@@ -1,0 +1,1 @@
+ALTER TABLE "event" DROP COLUMN "reminder_days_before";

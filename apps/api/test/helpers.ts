@@ -9,7 +9,7 @@ let counter = 0;
 
 /** Löscht alle Daten (zwischen Tests). */
 export async function resetDb() {
-  await db.execute(sql`TRUNCATE "user", "group", profile, verification, admin_account RESTART IDENTITY CASCADE`);
+  await db.execute(sql`TRUNCATE "user", "group", profile, verification, admin_account, reminder_log RESTART IDENTITY CASCADE`);
 }
 
 /** Legt einen bestätigten Benutzer direkt an (ohne Einladung) und meldet ihn an. */

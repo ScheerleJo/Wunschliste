@@ -1,12 +1,14 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
-import type { MyReservationDto, MyReservationState, ViewWishDto, WishlistViewDto } from "@wunschliste/shared";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { purchasedSchema, type MyReservationDto, type MyReservationState, type ViewWishDto, type WishlistViewDto } from "@wunschliste/shared";
 import { db } from "../db/index.ts";
 import { profile, reservation, wish, wishLink } from "../db/schema.ts";
 import { requireUser, type AppEnv } from "../lib/context.ts";
-import { notFound } from "../lib/http.ts";
-import { getOwnProfile } from "../services/profiles.ts";
+import { notFound, parseJson } from "../lib/http.ts";
+import { birthdayOf, getOwnProfile } from "../services/profiles.ts";
+import { checkLowWishes } from "../services/reminders.ts";
+import { openIdeaCount } from "./ideas.ts";
 import { imagesFor, removeWishFiles } from "../services/images.ts";
 import { canViewWish, filterVisible, sharedGroups } from "../services/visibility.ts";
 
@@ -52,7 +54,8 @@ reservationRoutes.get("/profiles/:profileId/list", async (c) => {
   ]);
 
   const body: WishlistViewDto = {
-    profile: { id: p.id, displayName: p.displayName, managed: p.userId === null },
+    profile: { id: p.id, displayName: p.displayName, managed: p.userId === null, birthday: birthdayOf(p) },
+    myIdeaCount: await openIdeaCount(u.id, p.id),
     sharedGroups: shared,
     wishes: wishes.map((w): ViewWishDto => {
       const r = reservations.find((x) => x.wishId === w.id);
@@ -66,6 +69,7 @@ reservationRoutes.get("/profiles/:profileId/list", async (c) => {
         images: images.get(w.id) ?? [],
         reservation: !r ? "available" : mine ? "reserved_by_me" : "reserved",
         changedSinceReservation: mine ? isChanged(w, r) : false,
+        purchasedAt: mine ? (r.purchasedAt?.toISOString() ?? null) : null,
       };
     }),
   };
@@ -89,6 +93,7 @@ reservationRoutes.post("/wishes/:wishId/reserve", async (c) => {
     if (existing?.reservedByUserId === u.id) return c.json({ ok: true });
     throw new HTTPException(409, { message: "Dieser Wunsch wurde gerade von jemand anderem reserviert" });
   }
+  await checkLowWishes(w.profileId);
   return c.json({ ok: true }, 201);
 });
 
@@ -118,6 +123,22 @@ reservationRoutes.post("/reservations/:wishId/acknowledge", async (c) => {
   const updated = await db
     .update(reservation)
     .set({ acknowledgedAt: new Date() })
+    .where(and(eq(reservation.wishId, c.req.param("wishId")), eq(reservation.reservedByUserId, u.id)))
+    .returning();
+  if (updated.length === 0) throw notFound("Reservierung nicht gefunden");
+  return c.json({ ok: true });
+});
+
+/**
+ * Eigene Reservierung als gekauft markieren bzw. zurücknehmen. Nur für den Reservierenden selbst sichtbar.
+ * Funktioniert auch bei archivierten, gelöschten oder nicht mehr sichtbaren Wünschen.
+ */
+reservationRoutes.put("/reservations/:wishId/purchased", async (c) => {
+  const u = requireUser(c);
+  const { purchased } = await parseJson(c, purchasedSchema);
+  const updated = await db
+    .update(reservation)
+    .set({ purchasedAt: purchased ? sql`coalesce(${reservation.purchasedAt}, now())` : null })
     .where(and(eq(reservation.wishId, c.req.param("wishId")), eq(reservation.reservedByUserId, u.id)))
     .returning();
   if (updated.length === 0) throw notFound("Reservierung nicht gefunden");
@@ -154,6 +175,7 @@ reservationRoutes.get("/reservations", async (c) => {
       images: images.get(w.id) ?? [],
       profile: p,
       reservedAt: r.createdAt.toISOString(),
+      purchasedAt: r.purchasedAt?.toISOString() ?? null,
       state,
     });
   }

@@ -12,13 +12,17 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
+  faBagShopping as fadBagShopping,
   faBookmark as fadBookmark,
+  faCakeCandles as fadCakeCandles,
   faCamera as fadCamera,
   faChild as fadChild,
+  faCircleUser as fadCircleUser,
   faDice as fadDice,
   faGift as fadGift,
   faHandWave as fadHandWave,
   faHouse as fadHouse,
+  faLightbulb as fadLightbulb,
   faPenToSquare as fadPenToSquare,
   faSleigh as fadSleigh,
   faStopwatch as fadStopwatch,
@@ -42,8 +46,10 @@ import {
   faEuroSign as fasEuroSign,
   faEye as fasEye,
   faGear as fasGear,
+  faKey as fasKey,
   faLink as fasLink,
   faLock as fasLock,
+  faRightFromBracket as fasRightFromBracket,
   faRotateLeft as fasRotateLeft,
   faShareNodes as fasShareNodes,
   faTrashCan as fasTrashCan,
@@ -129,6 +135,18 @@ const icons = {
   expand: fasChevronDown,
   /** Begrüßung "Hallo …" */
   wave: fadHandWave,
+  /** Geschenk als gekauft markiert (nur für den Reservierenden) */
+  purchased: fadBagShopping,
+  /** Konto-Ansicht */
+  account: fadCircleUser,
+  /** Passwort */
+  password: fasKey,
+  /** abmelden (z. B. auf allen Geräten) */
+  signOut: fasRightFromBracket,
+  /** Geschenkideen (private Notizen) */
+  idea: fadLightbulb,
+  /** Geburtstag */
+  birthday: fadCakeCandles,
 } satisfies Record<string, IconDefinition>;
 
 export type IconName = keyof typeof icons;
