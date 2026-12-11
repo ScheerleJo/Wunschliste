@@ -60,7 +60,7 @@ export function AppLayout() {
               aria-label={unread ? `Benachrichtigungen (${unread} ungelesen)` : "Benachrichtigungen"}
               title="Benachrichtigungen"
               className={({ isActive }) =>
-                `relative rounded-lg px-2.5 py-2 text-lg leading-none hover:bg-stone-100 ${isActive ? "bg-brand-50 text-brand-700" : "text-stone-600"}`
+                `relative flex items-center rounded-lg px-3 py-2 text-lg leading-none ${isActive ? "bg-brand-50 text-brand-700" : "text-stone-600 hover:bg-stone-100"}`
               }
             >
               <Icon name="bell" />
