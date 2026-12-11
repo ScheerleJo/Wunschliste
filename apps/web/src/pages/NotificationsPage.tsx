@@ -10,6 +10,8 @@ export function NotificationsPage() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["notifications"] });
   const read = useMutation({ mutationFn: notificationsApi.read, onSuccess: refresh });
   const readAll = useMutation({ mutationFn: notificationsApi.readAll, onSuccess: refresh });
+  const remove = useMutation({ mutationFn: notificationsApi.remove, onSuccess: refresh });
+  const removeAll = useMutation({ mutationFn: notificationsApi.removeAll, onSuccess: refresh });
 
   if (list.isPending) return <Spinner />;
   const items = list.data?.items ?? [];
@@ -18,11 +20,22 @@ export function NotificationsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Benachrichtigungen</h1>
-        {(list.data?.unread ?? 0) > 0 && (
-          <Button variant="secondary" onClick={() => readAll.mutate()}>
-            Alle als gelesen markieren
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {(list.data?.unread ?? 0) > 0 && (
+            <Button variant="secondary" onClick={() => readAll.mutate()}>
+              Alle als gelesen markieren
+            </Button>
+          )}
+          {items.length > 0 && (
+            <Button
+              variant="ghost"
+              disabled={removeAll.isPending}
+              onClick={() => confirm("Alle Benachrichtigungen löschen?") && removeAll.mutate()}
+            >
+              <Icon name="delete" />Alle löschen
+            </Button>
+          )}
+        </div>
       </div>
       {items.length === 0 ? (
         <Card className="text-center">
@@ -45,6 +58,16 @@ export function NotificationsPage() {
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap justify-end gap-2">
+                  <Button
+                    variant="ghost"
+                    className="py-1.5! text-xs"
+                    aria-label="Benachrichtigung löschen"
+                    title="Löschen"
+                    disabled={remove.isPending && remove.variables === n.id}
+                    onClick={() => remove.mutate(n.id)}
+                  >
+                    <Icon name="delete" />
+                  </Button>
                   {!n.read && (
                     <Button variant="ghost" className="py-1.5! text-xs" onClick={() => read.mutate(n.id)}>
                       Gelesen
