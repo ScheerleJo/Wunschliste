@@ -117,6 +117,7 @@ export const reservationsApi = {
   reserve: (wishId: string) => api(`/wishes/${wishId}/reserve`, json("POST")),
   release: (wishId: string) => api(`/wishes/${wishId}/reserve`, json("DELETE")),
   acknowledge: (wishId: string) => api(`/reservations/${wishId}/acknowledge`, json("POST")),
+  setPurchased: (wishId: string, purchased: boolean) => api(`/reservations/${wishId}/purchased`, json("PUT", { purchased })),
   mine: () => api<MyReservationDto[]>("/reservations"),
 };
 
@@ -173,6 +174,8 @@ export const guestApi = {
   reserve: (t: string, wishId: string) => api(`/share/${t}/wishes/${wishId}/reserve`, json("POST")),
   release: (t: string, wishId: string) => api(`/share/${t}/wishes/${wishId}/reserve`, json("DELETE")),
   acknowledge: (t: string, wishId: string) => api(`/share/${t}/reservations/${wishId}/acknowledge`, json("POST")),
+  setPurchased: (t: string, wishId: string, purchased: boolean) =>
+    api(`/share/${t}/reservations/${wishId}/purchased`, json("PUT", { purchased })),
 };
 
 // ---- Benachrichtigungen ----------------------------------------------------------

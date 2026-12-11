@@ -197,3 +197,78 @@ describe("Kinderprofile (von Eltern verwaltet)", () => {
     expect((await call(ben, "POST", `/profiles/${kind!.id}/wishes`, { title: "X" })).status).toBe(404);
   });
 });
+
+describe("Gekauft-Markierung (nur für den Reservierenden)", () => {
+  const mark = (u: TestUser, wishId: string, purchased: boolean) =>
+    call(u, "PUT", `/reservations/${wishId}/purchased`, { purchased });
+  const mine = async (u: TestUser) => (await call(u, "GET", "/reservations")).body as any[];
+  const wishOf = async (u: TestUser, wishId: string, profileId = annaP) =>
+    (await view(u, profileId)).body.wishes.find((w: any) => w.id === wishId);
+
+  it("Reservierender markiert und nimmt zurück, sieht es in der Liste und unter 'Meine Reservierungen'", async () => {
+    const w = await addWish({ title: "Uhr" });
+    await reserve(ben, w.id);
+    expect((await mine(ben))[0].purchasedAt).toBeNull();
+    expect((await wishOf(ben, w.id)).purchasedAt).toBeNull();
+
+    expect((await mark(ben, w.id, true)).status).toBe(200);
+    const first = (await mine(ben))[0].purchasedAt;
+    expect(first).toEqual(expect.any(String));
+    expect((await wishOf(ben, w.id)).purchasedAt).toBe(first);
+    // erneutes Markieren behält das ursprüngliche Datum
+    await mark(ben, w.id, true);
+    expect((await mine(ben))[0].purchasedAt).toBe(first);
+
+    await mark(ben, w.id, false);
+    expect((await mine(ben))[0].purchasedAt).toBeNull();
+  });
+
+  it("niemand sonst sieht oder ändert die Markierung: weder Besitzerin, andere Schenkende noch Eltern", async () => {
+    const w = await addWish({ title: "Uhr" });
+    await reserve(ben, w.id);
+    await mark(ben, w.id, true);
+
+    // Besitzer-Sicht: keinerlei Reservierungsdaten
+    const own = await call(anna, "GET", `/profiles/${annaP}/wishes`);
+    expect(JSON.stringify(own.body)).not.toMatch(/purchased|reserv/i);
+    // Andere Schenkende sehen nur "reserviert"
+    const caraWish = await wishOf(cara, w.id);
+    expect(caraWish.reservation).toBe("reserved");
+    expect(caraWish.purchasedAt).toBeNull();
+    // Fremde Reservierungen lassen sich nicht markieren
+    expect((await mark(cara, w.id, false)).status).toBe(404);
+    expect((await mark(anna, w.id, false)).status).toBe(404);
+    expect((await mine(ben))[0].purchasedAt).not.toBeNull();
+  });
+
+  it("Eltern sehen auf der Kinderliste nur 'reserviert', nicht ob gekauft", async () => {
+    const [kind] = await db.insert(profile).values({ displayName: "Emil" }).returning();
+    await db.insert(profileGuardian).values({ profileId: kind!.id, guardianUserId: anna.id });
+    await db.insert(groupMember).values({ groupId: familie, profileId: kind!.id });
+    const w = (await call(anna, "POST", `/profiles/${kind!.id}/wishes`, { title: "Bagger" })).body;
+    await reserve(ben, w.id);
+    await mark(ben, w.id, true);
+    const annaWish = await wishOf(anna, w.id, kind!.id);
+    expect(annaWish.reservation).toBe("reserved");
+    expect(annaWish.purchasedAt).toBeNull();
+  });
+
+  it("Aufheben der Reservierung setzt 'gekauft' zurück", async () => {
+    const w = await addWish({ title: "Uhr" });
+    await reserve(ben, w.id);
+    await mark(ben, w.id, true);
+    await release(ben, w.id);
+    await reserve(ben, w.id);
+    expect((await mine(ben))[0].purchasedAt).toBeNull();
+  });
+
+  it("funktioniert auch bei archivierten Wünschen", async () => {
+    const w = await addWish({ title: "Uhr" });
+    await reserve(ben, w.id);
+    await call(anna, "POST", `/wishes/${w.id}/archive`);
+    expect((await mark(ben, w.id, true)).status).toBe(200);
+    const r = (await mine(ben))[0];
+    expect(r.state).toBe("archived");
+    expect(r.purchasedAt).not.toBeNull();
+  });
+});

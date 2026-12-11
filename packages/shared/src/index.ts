@@ -211,6 +211,8 @@ export interface ViewWishDto {
   reservation: ReservationView;
   /** nur bei reserved_by_me: Wunsch wurde seit der Reservierung geändert */
   changedSinceReservation: boolean;
+  /** nur bei reserved_by_me: als gekauft markiert am (ISO), sonst immer null */
+  purchasedAt: string | null;
 }
 
 export interface WishlistViewDto {
@@ -219,6 +221,9 @@ export interface WishlistViewDto {
   sharedGroups: ProfileGroupDto[];
   wishes: ViewWishDto[];
 }
+
+/** Eigene Reservierung als gekauft markieren (true) oder zurücknehmen (false) */
+export const purchasedSchema = z.object({ purchased: z.boolean() });
 
 /**
  * Zustand einer eigenen Reservierung:
@@ -235,6 +240,8 @@ export interface MyReservationDto {
   images: WishImageDto[];
   profile: { id: string; displayName: string };
   reservedAt: string;
+  /** als gekauft markiert am (ISO) oder null */
+  purchasedAt: string | null;
   state: MyReservationState;
 }
 
@@ -404,6 +411,8 @@ export interface GuestReservationDto {
   priceCents: number | null;
   links: WishLinkDto[];
   images: WishImageDto[];
+  /** als gekauft markiert am (ISO) oder null */
+  purchasedAt: string | null;
   state: Exclude<MyReservationState, "no_access">;
 }
 

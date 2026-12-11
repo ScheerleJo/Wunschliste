@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatPrice, type MyReservationDto } from "@wunschliste/shared";
 import { LinkChips } from "../components/LinkChips.tsx";
+import { PurchasedToggle, confirmRelease, purchasedWarning } from "../components/PurchasedToggle.tsx";
 import { WishThumb } from "../components/WishThumb.tsx";
 import { Card, Spinner } from "../components/ui.tsx";
 import { reservationsApi } from "../lib/api.ts";
@@ -76,6 +77,7 @@ function ReservationCard({ r }: { r: MyReservationDto }) {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["reservations"] });
   const release = useMutation({ mutationFn: () => reservationsApi.release(r.wishId), onSuccess: refresh });
   const ack = useMutation({ mutationFn: () => reservationsApi.acknowledge(r.wishId), onSuccess: refresh });
+  const purchase = useMutation({ mutationFn: (purchased: boolean) => reservationsApi.setPurchased(r.wishId, purchased), onSuccess: refresh });
   const notice = r.state !== "ok" ? notices[r.state] : null;
 
   return (
@@ -92,7 +94,11 @@ function ReservationCard({ r }: { r: MyReservationDto }) {
       </div>
       {notice && (
         <div className={`mt-3 flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-sm ${notice.tone}`}>
-          <span className="flex-1"><Icon name={notice.icon} className="mr-1.5" />{notice.text}</span>
+          <span className="flex-1">
+            <Icon name={notice.icon} className="mr-1.5" />
+            {r.purchasedAt && r.state !== "no_access" && <b>{purchasedWarning} </b>}
+            {notice.text}
+          </span>
           {r.state === "changed" && (
             <button onClick={() => ack.mutate()} className="font-medium underline">
               Gesehen
@@ -100,17 +106,19 @@ function ReservationCard({ r }: { r: MyReservationDto }) {
           )}
         </div>
       )}
-      <div className="mt-3 flex items-center justify-between border-t border-stone-100 pt-3 text-xs text-stone-500">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3 text-xs text-stone-500">
         <span>reserviert am {new Date(r.reservedAt).toLocaleDateString("de-DE")}</span>
-        <button
-          className="rounded-lg px-2.5 py-1.5 font-medium text-brand-700 hover:bg-stone-100"
-          onClick={() =>
-            (r.state === "deleted" || confirm("Reservierung wirklich aufheben? Dann können andere den Wunsch wieder reservieren.")) &&
-            release.mutate()
-          }
-        >
-          {r.state === "deleted" ? "Entfernen" : "Reservierung aufheben"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {r.state !== "deleted" && (
+            <PurchasedToggle purchasedAt={r.purchasedAt} onChange={(v) => purchase.mutate(v)} disabled={purchase.isPending} />
+          )}
+          <button
+            className="rounded-lg px-2.5 py-1.5 font-medium text-brand-700 hover:bg-stone-100"
+            onClick={() => (r.state === "deleted" || confirmRelease(r.purchasedAt)) && release.mutate()}
+          >
+            {r.state === "deleted" ? "Entfernen" : "Reservierung aufheben"}
+          </button>
+        </div>
       </div>
     </Card>
   );

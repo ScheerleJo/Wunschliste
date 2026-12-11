@@ -11,8 +11,9 @@ import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { Hono, type Context } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { and, asc, desc, eq, gt, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import {
+  purchasedSchema,
   shareLinkInputSchema,
   type GuestReservationDto,
   type ShareLinkDto,
@@ -154,6 +155,7 @@ shareRoutes.get("/share/:token", async (c) => {
         images: images.get(w.id) ?? [],
         reservation: !r ? "available" : isMine ? "reserved_by_me" : "reserved",
         changedSinceReservation: isMine ? isChanged(w, r) : false,
+        purchasedAt: isMine ? (r.purchasedAt?.toISOString() ?? null) : null,
       };
     }),
     myReservations: mine.map(({ r, w }): GuestReservationDto => ({
@@ -162,6 +164,7 @@ shareRoutes.get("/share/:token", async (c) => {
       priceCents: w.priceCents,
       links: linksOf(w.id),
       images: w.status === "active" && w.visibleInAllGroups ? (images.get(w.id) ?? []) : [],
+      purchasedAt: r.purchasedAt?.toISOString() ?? null,
       state: w.status === "deleted" ? "deleted" : w.status === "archived" ? "archived" : isChanged(w, r) ? "changed" : "ok",
     })),
   };
@@ -205,6 +208,19 @@ shareRoutes.post("/share/:token/reservations/:wishId/acknowledge", async (c) => 
   const updated = await db
     .update(reservation)
     .set({ acknowledgedAt: new Date() })
+    .where(and(eq(reservation.wishId, c.req.param("wishId")), eq(reservation.reservedByShareLinkId, link.id)))
+    .returning();
+  if (updated.length === 0) throw notFound("Reservierung nicht gefunden");
+  return c.json({ ok: true });
+});
+
+/** Über diesen Link reserviertes Geschenk als gekauft markieren bzw. zurücknehmen */
+shareRoutes.put("/share/:token/reservations/:wishId/purchased", async (c) => {
+  const { link } = await loadShare(c);
+  const { purchased } = await parseJson(c, purchasedSchema);
+  const updated = await db
+    .update(reservation)
+    .set({ purchasedAt: purchased ? sql`coalesce(${reservation.purchasedAt}, now())` : null })
     .where(and(eq(reservation.wishId, c.req.param("wishId")), eq(reservation.reservedByShareLinkId, link.id)))
     .returning();
   if (updated.length === 0) throw notFound("Reservierung nicht gefunden");

@@ -3,6 +3,7 @@ import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatBudget, formatPrice, type ViewWishDto } from "@wunschliste/shared";
 import { LinkChips } from "../components/LinkChips.tsx";
+import { PurchasedToggle, confirmRelease, purchasedWarning } from "../components/PurchasedToggle.tsx";
 import { WishThumb } from "../components/WishThumb.tsx";
 import { Alert, Badge, Button, Card, Spinner } from "../components/ui.tsx";
 import { eventsApi, reservationsApi } from "../lib/api.ts";
@@ -118,6 +119,7 @@ function ViewWishCard({ wish, profileId, overBudget }: { wish: ViewWishDto; prof
   const reserve = useMutation({ mutationFn: () => reservationsApi.reserve(wish.id), onSuccess: refresh, onError });
   const release = useMutation({ mutationFn: () => reservationsApi.release(wish.id), onSuccess: refresh, onError });
   const ack = useMutation({ mutationFn: () => reservationsApi.acknowledge(wish.id), onSuccess: refresh, onError });
+  const purchase = useMutation({ mutationFn: (purchased: boolean) => reservationsApi.setPurchased(wish.id, purchased), onSuccess: refresh, onError });
   const busy = reserve.isPending || release.isPending;
   const takenByOther = wish.reservation === "reserved";
 
@@ -141,7 +143,10 @@ function ViewWishCard({ wish, profileId, overBudget }: { wish: ViewWishDto; prof
 
       {wish.changedSinceReservation && (
         <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-          <span className="flex-1"><Icon name="edit" className="mr-1.5" />Dieser Wunsch wurde seit deiner Reservierung geändert.</span>
+          <span className="flex-1">
+            <Icon name="edit" className="mr-1.5" />
+            {wish.purchasedAt && <b>{purchasedWarning} </b>}Dieser Wunsch wurde seit deiner Reservierung geändert.
+          </span>
           <button onClick={() => ack.mutate()} className="font-medium underline">
             Gesehen
           </button>
@@ -154,20 +159,18 @@ function ViewWishCard({ wish, profileId, overBudget }: { wish: ViewWishDto; prof
       )}
 
       {!takenByOther && (
-        <div key={wish.reservation} className="mt-3 flex justify-end border-t border-stone-100 pt-3">
+        <div key={wish.reservation} className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-stone-100 pt-3">
           {wish.reservation === "available" ? (
             <Button onClick={() => reserve.mutate()} disabled={busy} className="py-2!">
               <Icon name="reserve" /> Reservieren
             </Button>
           ) : (
-            <Button
-              variant="secondary"
-              onClick={() => confirm("Reservierung wirklich aufheben? Dann können andere den Wunsch wieder reservieren.") && release.mutate()}
-              disabled={busy}
-              className="py-2!"
-            >
-              Reservierung aufheben
-            </Button>
+            <>
+              <PurchasedToggle purchasedAt={wish.purchasedAt} onChange={(v) => purchase.mutate(v)} disabled={purchase.isPending} />
+              <Button variant="secondary" onClick={() => confirmRelease(wish.purchasedAt) && release.mutate()} disabled={busy} className="py-2!">
+                Reservierung aufheben
+              </Button>
+            </>
           )}
         </div>
       )}

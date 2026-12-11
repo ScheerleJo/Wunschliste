@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { APP_NAME, formatPrice, shareImageUrl, type GuestReservationDto, type ViewWishDto } from "@wunschliste/shared";
 import { LinkChips } from "../components/LinkChips.tsx";
 import { Alert, Badge, Button, Card, Spinner } from "../components/ui.tsx";
+import { PurchasedToggle, confirmRelease, purchasedWarning } from "../components/PurchasedToggle.tsx";
 import { WishThumb } from "../components/WishThumb.tsx";
 import { ApiError, guestApi } from "../lib/api.ts";
 import { Icon, type IconName } from "../components/Icon.tsx";
@@ -111,6 +112,7 @@ function GuestWishCard({ wish, token }: { wish: ViewWishDto; token: string }) {
   const reserve = useMutation({ mutationFn: () => guestApi.reserve(token, wish.id), onSuccess: refresh, onError });
   const release = useMutation({ mutationFn: () => guestApi.release(token, wish.id), onSuccess: refresh, onError });
   const ack = useMutation({ mutationFn: () => guestApi.acknowledge(token, wish.id), onSuccess: refresh, onError });
+  const purchase = useMutation({ mutationFn: (purchased: boolean) => guestApi.setPurchased(token, wish.id, purchased), onSuccess: refresh, onError });
   const takenByOther = wish.reservation === "reserved";
 
   return (
@@ -131,7 +133,10 @@ function GuestWishCard({ wish, token }: { wish: ViewWishDto; token: string }) {
       </div>
       {wish.changedSinceReservation && (
         <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-          <span className="flex-1"><Icon name="edit" className="mr-1.5" />Dieser Wunsch wurde seit deiner Reservierung geändert.</span>
+          <span className="flex-1">
+            <Icon name="edit" className="mr-1.5" />
+            {wish.purchasedAt && <b>{purchasedWarning} </b>}Dieser Wunsch wurde seit deiner Reservierung geändert.
+          </span>
           <button onClick={() => ack.mutate()} className="font-medium underline">
             Gesehen
           </button>
@@ -143,20 +148,18 @@ function GuestWishCard({ wish, token }: { wish: ViewWishDto; token: string }) {
         </div>
       )}
       {!takenByOther && (
-        <div key={wish.reservation} className="mt-3 flex justify-end border-t border-stone-100 pt-3">
+        <div key={wish.reservation} className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-stone-100 pt-3">
           {wish.reservation === "available" ? (
             <Button className="py-2!" disabled={reserve.isPending} onClick={() => reserve.mutate()}>
               <Icon name="reserve" /> Reservieren
             </Button>
           ) : (
-            <Button
-              variant="secondary"
-              className="py-2!"
-              disabled={release.isPending}
-              onClick={() => confirm("Reservierung wirklich aufheben?") && release.mutate()}
-            >
-              Reservierung aufheben
-            </Button>
+            <>
+              <PurchasedToggle purchasedAt={wish.purchasedAt} onChange={(v) => purchase.mutate(v)} disabled={purchase.isPending} />
+              <Button variant="secondary" className="py-2!" disabled={release.isPending} onClick={() => confirmRelease(wish.purchasedAt) && release.mutate()}>
+                Reservierung aufheben
+              </Button>
+            </>
           )}
         </div>
       )}
@@ -183,13 +186,14 @@ function NoticeCard({ r, token }: { r: GuestReservationDto; token: string }) {
       <span className="flex-1">
         <Icon name={noticeIcon[r.state]} className="mr-1.5" />
         <b>{r.title}</b> {noticeText[r.state]}
+        {r.purchasedAt && <b> {purchasedWarning}</b>}
       </span>
       {r.state === "changed" ? (
         <button className="font-medium underline" onClick={() => ack.mutate()}>
           Gesehen
         </button>
       ) : (
-        <button className="font-medium underline" onClick={() => release.mutate()}>
+        <button className="font-medium underline" onClick={() => (r.state === "deleted" || confirmRelease(r.purchasedAt)) && release.mutate()}>
           {r.state === "deleted" ? "Entfernen" : "Reservierung aufheben"}
         </button>
       )}
