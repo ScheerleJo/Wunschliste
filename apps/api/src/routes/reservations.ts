@@ -6,7 +6,9 @@ import { db } from "../db/index.ts";
 import { profile, reservation, wish, wishLink } from "../db/schema.ts";
 import { requireUser, type AppEnv } from "../lib/context.ts";
 import { notFound, parseJson } from "../lib/http.ts";
-import { getOwnProfile } from "../services/profiles.ts";
+import { birthdayOf, getOwnProfile } from "../services/profiles.ts";
+import { checkLowWishes } from "../services/reminders.ts";
+import { openIdeaCount } from "./ideas.ts";
 import { imagesFor, removeWishFiles } from "../services/images.ts";
 import { canViewWish, filterVisible, sharedGroups } from "../services/visibility.ts";
 
@@ -52,7 +54,8 @@ reservationRoutes.get("/profiles/:profileId/list", async (c) => {
   ]);
 
   const body: WishlistViewDto = {
-    profile: { id: p.id, displayName: p.displayName, managed: p.userId === null },
+    profile: { id: p.id, displayName: p.displayName, managed: p.userId === null, birthday: birthdayOf(p) },
+    myIdeaCount: await openIdeaCount(u.id, p.id),
     sharedGroups: shared,
     wishes: wishes.map((w): ViewWishDto => {
       const r = reservations.find((x) => x.wishId === w.id);
@@ -90,6 +93,7 @@ reservationRoutes.post("/wishes/:wishId/reserve", async (c) => {
     if (existing?.reservedByUserId === u.id) return c.json({ ok: true });
     throw new HTTPException(409, { message: "Dieser Wunsch wurde gerade von jemand anderem reserviert" });
   }
+  await checkLowWishes(w.profileId);
   return c.json({ ok: true }, 201);
 });
 

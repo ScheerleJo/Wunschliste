@@ -14,6 +14,7 @@ import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
   faBagShopping as fadBagShopping,
   faBookmark as fadBookmark,
+  faCakeCandles as fadCakeCandles,
   faCamera as fadCamera,
   faChild as fadChild,
   faCircleUser as fadCircleUser,
@@ -21,6 +22,7 @@ import {
   faGift as fadGift,
   faHandWave as fadHandWave,
   faHouse as fadHouse,
+  faLightbulb as fadLightbulb,
   faPenToSquare as fadPenToSquare,
   faSleigh as fadSleigh,
   faStopwatch as fadStopwatch,
@@ -141,6 +143,10 @@ const icons = {
   password: fasKey,
   /** abmelden (z. B. auf allen Geräten) */
   signOut: fasRightFromBracket,
+  /** Geschenkideen (private Notizen) */
+  idea: fadLightbulb,
+  /** Geburtstag */
+  birthday: fadCakeCandles,
 } satisfies Record<string, IconDefinition>;
 
 export type IconName = keyof typeof icons;

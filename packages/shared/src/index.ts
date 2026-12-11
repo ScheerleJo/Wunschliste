@@ -39,17 +39,70 @@ export interface MeDto {
 
 export const nameSchema = z.string().trim().min(1, "Bitte gib deinen Namen an").max(50, "Maximal 50 Zeichen");
 
+/** Geburtstag: Tag und Monat, Jahr optional */
+export interface BirthdayDto {
+  day: number;
+  month: number;
+  year: number | null;
+}
+
+const isLeapYear = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+const daysInMonth = (month: number, year: number | null) =>
+  month === 2 ? (year === null || isLeapYear(year) ? 29 : 28) : [4, 6, 9, 11].includes(month) ? 30 : 31;
+
+export const birthdaySchema = z
+  .object({
+    day: z.number().int().min(1, "Ungültiger Tag").max(31, "Ungültiger Tag"),
+    month: z.number().int().min(1, "Ungültiger Monat").max(12, "Ungültiger Monat"),
+    year: z
+      .number()
+      .int()
+      .min(1900, "Bitte gib ein gültiges Jahr an")
+      .max(new Date().getFullYear(), "Das Jahr liegt in der Zukunft")
+      .nullable()
+      .default(null),
+  })
+  .refine((b) => b.day <= daysInMonth(b.month, b.year), { message: "Diesen Tag gibt es in dem Monat nicht" });
+
+const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+export const MONTH_NAMES: readonly string[] = MONTHS;
+
+/** "14. März" bzw. "14. März 1990" */
+export function formatBirthday(b: BirthdayDto | null | undefined): string {
+  if (!b) return "";
+  return `${b.day}. ${MONTHS[b.month - 1]}${b.year ? ` ${b.year}` : ""}`;
+}
+
+/** Mail-Einstellungen eines Kontos (jede einzeln abschaltbar, auch per Abmelde-Link in der Mail) */
+export const MAIL_SETTINGS = ["emailNotifications", "emailLowWishes", "emailBirthdayReminder", "emailGroupBirthdays", "emailEventReminders"] as const;
+export type MailSetting = (typeof MAIL_SETTINGS)[number];
+
+/** Beschriftung der Mail-Einstellungen (Konto-Ansicht, Abmelde-Seite) */
+export const MAIL_SETTING_LABELS: Record<MailSetting, string> = {
+  emailNotifications: "Benachrichtigungen aus der App",
+  emailLowWishes: "Hinweis, wenn auf deiner Liste nur noch wenige Wünsche frei sind",
+  emailBirthdayReminder: "Erinnerung vor deinem Geburtstag",
+  emailGroupBirthdays: "Geburtstage in deinen Gruppen",
+  emailEventReminders: "Erinnerung vor Events",
+};
+
 export const accountUpdateSchema = z.object({
   name: nameSchema.optional(),
   /** Benachrichtigungen zusätzlich per Mail */
   emailNotifications: z.boolean().optional(),
+  emailLowWishes: z.boolean().optional(),
+  emailBirthdayReminder: z.boolean().optional(),
+  emailGroupBirthdays: z.boolean().optional(),
+  emailEventReminders: z.boolean().optional(),
+  /** null = Geburtstag entfernen */
+  birthday: birthdaySchema.nullable().optional(),
 });
-export type AccountUpdateInput = z.infer<typeof accountUpdateSchema>;
+export type AccountUpdateInput = z.input<typeof accountUpdateSchema>;
 
-export interface AccountDto {
+export interface AccountDto extends Record<MailSetting, boolean> {
   name: string;
   email: string;
-  emailNotifications: boolean;
+  birthday: BirthdayDto | null;
   /** false = Konto ohne Passwort (z. B. nur Magic Link); Passwort lässt sich dann per Mail-Link festlegen */
   hasPassword: boolean;
 }
@@ -237,7 +290,9 @@ export interface ViewWishDto {
 }
 
 export interface WishlistViewDto {
-  profile: { id: string; displayName: string; managed: boolean };
+  profile: { id: string; displayName: string; managed: boolean; birthday: BirthdayDto | null };
+  /** Anzahl meiner offenen (nicht verschenkten) Geschenkideen zu dieser Person, nur für mich */
+  myIdeaCount: number;
   /** Gruppen, über die ich diese Liste sehe */
   sharedGroups: ProfileGroupDto[];
   wishes: ViewWishDto[];
@@ -288,6 +343,8 @@ export const imageUrl = (id: string, size: "full" | "thumb" = "full") =>
 
 export const childInputSchema = z.object({
   displayName: z.string().trim().min(1, "Bitte gib einen Namen an").max(60, "Maximal 60 Zeichen"),
+  /** weggelassen = unverändert, null = entfernen */
+  birthday: birthdaySchema.nullable().optional(),
 });
 
 export const handoverInputSchema = z.object({
@@ -297,6 +354,7 @@ export const handoverInputSchema = z.object({
 export interface ChildDetailDto {
   id: string;
   displayName: string;
+  birthday: BirthdayDto | null;
   guardians: { userId: string; name: string; isMe: boolean }[];
   groups: { id: string; name: string }[];
   pendingHandover: { email: string; expiresAt: string } | null;
@@ -345,6 +403,8 @@ export const eventInputSchema = z
       .nullable(),
     budgetMinCents: optionalCents,
     budgetMaxCents: optionalCents,
+    /** Teilnehmende so viele Tage vorher erinnern, ihre Liste zu füllen (null = keine Erinnerung) */
+    reminderDaysBefore: z.number().int().min(1, "Mindestens 1 Tag").max(90, "Höchstens 90 Tage").optional().nullable(),
   })
   .refine((e) => e.budgetMinCents == null || e.budgetMaxCents == null || e.budgetMinCents <= e.budgetMaxCents, {
     message: "Das Mindestbudget darf nicht über dem Höchstbudget liegen",
@@ -380,6 +440,7 @@ export interface EventAssignmentDto {
 
 export interface EventDetailDto extends EventSummaryDto {
   description: string | null;
+  reminderDaysBefore: number | null;
   createdByName: string | null;
   canManage: boolean;
   participants: { profileId: string; displayName: string; managed: boolean }[];
@@ -446,6 +507,62 @@ export interface ShareViewDto {
 
 export const shareImageUrl = (shareToken: string, id: string, size: "full" | "thumb" = "full") =>
   `/api/share/${shareToken}/images/${id}${size === "thumb" ? "/thumb" : ""}`;
+
+// ---------------------------------------------------------------------------
+// Geschenkideen (private Notizen, nur für den Verfasser)
+// ---------------------------------------------------------------------------
+
+const ideaText = z.string().trim().min(1, "Bitte schreib etwas auf").max(2000, "Maximal 2000 Zeichen");
+const optionalUrl = z.union([z.literal("").transform(() => null), httpUrl]).optional().nullable();
+
+export const giftIdeaInputSchema = z.object({
+  profileId: z.string().min(1, "Bitte wähle eine Person aus"),
+  text: ideaText,
+  url: optionalUrl,
+});
+export type GiftIdeaInput = z.input<typeof giftIdeaInputSchema>;
+
+export const giftIdeaUpdateSchema = z.object({
+  text: ideaText.optional(),
+  url: optionalUrl,
+  /** als verschenkt abhaken bzw. zurücknehmen */
+  given: z.boolean().optional(),
+});
+export type GiftIdeaUpdateInput = z.input<typeof giftIdeaUpdateSchema>;
+
+export interface GiftIdeaDto {
+  id: string;
+  profile: { id: string; displayName: string };
+  text: string;
+  url: string | null;
+  /** als verschenkt abgehakt am (ISO) */
+  givenAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Person, zu der ich Ideen notieren kann bzw. notiert habe */
+export interface IdeaPersonDto {
+  profileId: string;
+  displayName: string;
+  birthday: BirthdayDto | null;
+  /** offene (nicht verschenkte) Ideen */
+  openCount: number;
+  /** false = nicht mehr in einer gemeinsamen Gruppe (alte Ideen bleiben, neue gehen nicht) */
+  inMyGroups: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Abmelden von Mails (Link in der Mail, ohne Anmeldung)
+// ---------------------------------------------------------------------------
+
+export interface UnsubscribePreviewDto {
+  setting: MailSetting;
+  label: string;
+  email: string;
+  /** schon abgeschaltet */
+  disabled: boolean;
+}
 
 // ---------------------------------------------------------------------------
 // Benachrichtigungen

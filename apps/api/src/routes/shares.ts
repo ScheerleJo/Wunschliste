@@ -21,6 +21,7 @@ import {
   type ViewWishDto,
 } from "@wunschliste/shared";
 import { db } from "../db/index.ts";
+import { checkLowWishes } from "../services/reminders.ts";
 import { profile, reservation, shareLink, wish, wishImage, wishLink } from "../db/schema.ts";
 import { env } from "../env.ts";
 import { requireUser, type AppEnv } from "../lib/context.ts";
@@ -184,6 +185,7 @@ shareRoutes.post("/share/:token/wishes/:wishId/reserve", async (c) => {
     if (existing?.reservedByShareLinkId === link.id) return c.json({ ok: true });
     throw new HTTPException(409, { message: "Dieser Wunsch wurde gerade von jemand anderem reserviert" });
   }
+  await checkLowWishes(p.id);
   return c.json({ ok: true }, 201);
 });
 

@@ -23,7 +23,7 @@ import { badRequest, forbidden, notFound, parseJson } from "../lib/http.ts";
 import { linkMail, sendMail } from "../mail.ts";
 import { removeWishFiles } from "../services/images.ts";
 import { getMembership } from "../services/groups.ts";
-import { getOwnProfile } from "../services/profiles.ts";
+import { getOwnProfile, birthdayColumns, birthdayOf } from "../services/profiles.ts";
 import { handleNewGroupMember } from "../services/event-membership.ts";
 import { loadHandover } from "../services/handover.ts";
 
@@ -70,9 +70,9 @@ async function pendingHandover(profileId: string) {
 /** Kinderprofil anlegen; ich werde Erziehungsberechtigte(r) */
 childRoutes.post("/children", async (c) => {
   const u = requireUser(c);
-  const { displayName } = await parseJson(c, childInputSchema);
+  const { displayName, birthday } = await parseJson(c, childInputSchema);
   const created = await db.transaction(async (tx) => {
-    const [p] = await tx.insert(profile).values({ displayName }).returning();
+    const [p] = await tx.insert(profile).values({ displayName, ...birthdayColumns(birthday ?? null) }).returning();
     await tx.insert(profileGuardian).values({ profileId: p!.id, guardianUserId: u.id });
     return p!;
   });
@@ -100,6 +100,7 @@ childRoutes.get("/children/:profileId", async (c) => {
   const body: ChildDetailDto = {
     id: p.id,
     displayName: p.displayName,
+    birthday: birthdayOf(p),
     guardians: guardians.map((g) => ({ ...g, isMe: g.userId === u.id })),
     groups,
     pendingHandover: handover ? { email: handover.email, expiresAt: handover.expiresAt.toISOString() } : null,
@@ -110,8 +111,11 @@ childRoutes.get("/children/:profileId", async (c) => {
 childRoutes.patch("/children/:profileId", async (c) => {
   const u = requireUser(c);
   const p = await requireGuardian(u.id, c.req.param("profileId"));
-  const { displayName } = await parseJson(c, childInputSchema);
-  await db.update(profile).set({ displayName }).where(eq(profile.id, p.id));
+  const { displayName, birthday } = await parseJson(c, childInputSchema);
+  await db
+    .update(profile)
+    .set({ displayName, ...(birthday !== undefined ? birthdayColumns(birthday) : {}) })
+    .where(eq(profile.id, p.id));
   return c.json({ ok: true });
 });
 

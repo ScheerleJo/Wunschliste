@@ -63,15 +63,54 @@ aufgenommen):
 
 ## Konto
 
-- Konto-Ansicht unter `/konto`: Name, E-Mail-Adresse, Passwort, andere Geräte abmelden, Mail-Benachrichtigungen.
+- Konto-Ansicht unter `/konto` mit zwei Reitern: **Ideen** (Standard, `?tab=ideen`) und **Einstellungen**
+  (`?tab=einstellungen`: Name, Geburtstag, E-Mail-Adresse, Passwort, andere Geräte abmelden, Mail-Benachrichtigungen).
 - **Name** nur über `PATCH /api/account` (setzt `user.name` und `profile.display_name` gemeinsam).
   Better Auths `/update-user` ist gesperrt.
 - **E-Mail-Adresse:** Better Auth `changeEmail` in zwei Schritten: Bestätigung an die alte Adresse, dann
   Bestätigungslink an die neue. Ist die neue Adresse schon vergeben, passiert nichts (ohne das zu verraten).
 - **Passwort:** aktuelles Passwort nötig, andere Sitzungen werden optional beendet (Standard: ja), danach Sicherheits-Mail.
   Konten ohne Passwort legen es über den Zurücksetzen-Link fest.
-- **Mail-Benachrichtigungen** (`user.email_notifications`) betreffen nur Mails aus `notify()`. Anmelde-, Passwort-
-  und Bestätigungsmails kommen immer.
+- **Mail-Benachrichtigungen:** fünf Schalter in `user`, jeweils nur für Mails aus `notify()`. Anmelde-, Passwort-
+  und Bestätigungsmails kommen immer. In der App erscheinen Benachrichtigungen unabhängig davon, Ausnahme:
+  „wenige Wünsche frei“ (siehe unten).
+  - `email_notifications`: allgemeine Benachrichtigungen (z. B. neues Gruppenmitglied bei laufendem Event)
+  - `email_birthday_reminder`, `email_group_birthdays`, `email_event_reminders`: Erinnerungen (Standard: an)
+  - `email_low_wishes`: Hinweis bei wenigen freien Wünschen (Standard: aus, bei der Registrierung abfragbar)
+- **Abmelde-Link:** Jede Mail aus `notify()` enthält einen Link `/abmelden?token=…` und die Header `List-Unsubscribe`
+  und `List-Unsubscribe-Post` (One-Click, RFC 8058, `POST /api/unsubscribe?token=…`). Das Token ist ein HMAC aus
+  Benutzer und Einstellung und schaltet nur genau diese eine Einstellung ab. Die Web-Seite schaltet erst per Klick ab,
+  weil manche Mailprogramme Links automatisch öffnen.
+
+## Geschenkideen
+
+- Private Notizen zu Personen, mit denen ich eine Gruppe teile (auch Kinderprofile): Freitext, optional ein Link,
+  abhakbar als „verschenkt“ (bleibt erhalten, wird eingeklappt).
+- **Nur der Verfasser** sieht sie (`gift_idea.author_user_id`), für alle anderen gibt es sie nicht (404). Auch die
+  Person selbst, Gruppen-Admins und die System-Administration sehen sie nicht.
+- Verlässt jemand die gemeinsame Gruppe, bleiben die Ideen erhalten und filterbar, neue gehen nicht mehr.
+- Auf der Wunschliste einer Person steht für mich der Link „Meine Ideen zu …“ mit der Anzahl offener Ideen
+  (`WishlistViewDto.myIdeaCount`, nur für den Betrachter).
+
+## Geburtstage und Erinnerungen
+
+- **Geburtstag** am Profil (`birth_day`, `birth_month`, optional `birth_year`), also auch für Kinderprofile. Alle in
+  gemeinsamen Gruppen sehen das volle Datum auf der Wunschliste.
+- **Täglicher Job** (`services/reminders.ts`, stündlicher Check, verschickt ab 9 Uhr in `APP_TIMEZONE`). Jede
+  Erinnerung wird vorher in `reminder_log` eingetragen; der Primärschlüssel (Art + Schlüssel) verhindert Doppelte.
+  - **28 Tage vorher** an das Geburtstagskind (bei Kindern an die Erziehungsberechtigten): bei weniger als 5 aktiven
+    Wünschen „Füll deine Liste auf“, sonst „Schau, ob alles aktuell ist“.
+  - **10 Tage vorher** an alle, die eine Gruppe mit der Person teilen, einmal pro Person, mit Link zur Liste und
+    Alter, falls das Jahr bekannt ist.
+  - Am 29. Februar Geborene werden in anderen Jahren zum 28. Februar erinnert.
+- **Event-Erinnerung:** Organisatoren stellen pro Event „X Tage vorher erinnern“ ein (Standard für neue Events: 21,
+  leer = aus, nur mit Datum). Alle Teilnehmenden bekommen einmal den Hinweis, ihre Liste zu füllen;
+  Erziehungsberechtigte eine gebündelte Nachricht für sich und ihre Kinder.
+- **Wenige Wünsche frei** (Opt-in, verrät bewusst, dass reserviert wurde): Nach jeder Reservierung (auch über geteilte
+  Links) wird geprüft, ob höchstens 2 aktive Wünsche frei sind. Dann kommt ein Hinweis ohne Zahlen an den Besitzer bzw.
+  die Erziehungsberechtigten, die es eingeschaltet haben, auch in der App nur dann. Erneut frühestens nach 14 Tagen und
+  nur, wenn seit dem letzten Hinweis neue Wünsche dazugekommen sind. Einstellung nur pro Konto, nicht pro Gruppe, weil
+  sie die eigene Liste betrifft und niemand anderes darüber entscheiden soll.
 
 ## Administration
 

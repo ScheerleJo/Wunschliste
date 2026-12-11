@@ -8,6 +8,7 @@ import { app as api } from "./app.ts";
 import { runMigrations } from "./db/migrate.ts";
 import { env } from "./env.ts";
 import { checkMailSetup } from "./mail.ts";
+import { startReminderScheduler } from "./services/reminders.ts";
 import { APP_NAME } from "@wunschliste/shared";
 
 try {
@@ -50,6 +51,7 @@ if (existsSync(webDist)) {
 }
 
 void checkMailSetup();
+startReminderScheduler();
 
 serve({ fetch: server.fetch, port: env.port }, (info) => {
   console.log(`${APP_NAME}-API läuft auf http://localhost:${info.port}`);

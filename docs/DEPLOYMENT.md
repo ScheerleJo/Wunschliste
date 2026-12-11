@@ -89,6 +89,16 @@ der Token als *Build-Secret* an `pnpm install` übergeben. Er landet nicht im fe
 nicht in den Logs. Ohne gültigen Token, z. B. nach Ablauf des Abos, schlägt ein neuer Build fehl. Ein bereits laufender
 Container arbeitet weiter.
 
+**Zu Mails und Spam:** Die App verschickt außer Anmelde- und Passwort-Mails nur wenige Benachrichtigungen
+(Geburtstage, Event-Erinnerungen, auf Wunsch „wenige Wünsche frei“). Jede davon hat einen Abmelde-Link und die Header
+`List-Unsubscribe`/`List-Unsubscribe-Post`, sodass Gmail & Co. „Abbestellen“ direkt anbieten. Ob Mails im Spam landen,
+hängt vor allem an der Absender-Domain: SPF, DKIM und DMARC sollten beim Mail-Anbieter eingerichtet sein. Prüfen lässt
+sich das z. B. mit <https://www.mail-tester.com> (Testmail mit `pnpm mail:test` an die angezeigte Adresse schicken).
+
+**Zu `APP_TIMEZONE`:** Ein Job in der App prüft stündlich, ob Geburtstags- oder Event-Erinnerungen fällig sind, und
+verschickt sie ab 9 Uhr Ortszeit. Was schon verschickt wurde, steht in der Tabelle `reminder_log`, deshalb kommt nach
+einem Neustart nichts doppelt. Es braucht keinen zusätzlichen Container oder Cronjob.
+
 **Zu `IP_HEADERS`:** Die App braucht die echte IP der Besucher, um Login-Versuche zu begrenzen.
 Bei *Besucher → Cloudflare → Nginx Proxy Manager → App* steht sie nur in `cf-connecting-ip`.
 `x-real-ip` enthält hier die IP von Cloudflare. Ohne Cloudflare (graue Wolke) ist es genau umgekehrt.

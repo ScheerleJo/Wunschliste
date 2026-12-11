@@ -1,39 +1,83 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { nameSchema, type AccountDto } from "@wunschliste/shared";
+import { MAIL_SETTING_LABELS, nameSchema, type AccountDto, type MailSetting } from "@wunschliste/shared";
+import { BirthdayEditor } from "../components/BirthdayEditor.tsx";
 import { Icon, type IconName } from "../components/Icon.tsx";
+import { IdeasPanel } from "../components/IdeasPanel.tsx";
 import { Alert, Button, Card, Field, Spinner } from "../components/ui.tsx";
 import { accountApi } from "../lib/api.ts";
 import { authClient, authErrorMessage } from "../lib/auth-client.ts";
 
-/** Konto-Ansicht: Name, E-Mail-Adresse, Passwort, Geräte, Mail-Benachrichtigungen */
+type Tab = "ideen" | "einstellungen";
+
+/**
+ * Konto-Ansicht mit zwei Reitern:
+ *  - Ideen: private Geschenkideen zu Personen aus meinen Gruppen
+ *  - Einstellungen: Name, Geburtstag, E-Mail-Adresse, Passwort, Geräte, Mail-Benachrichtigungen
+ */
 export function AccountPage() {
+  const [params, setParams] = useSearchParams();
+  // Rückkehr aus einem Bestätigungslink (?error=… / ?adresse=…) landet bei den Einstellungen
+  const tab: Tab = params.get("tab") === "ideen" || (!params.get("tab") && !params.has("error") && !params.has("adresse")) ? "ideen" : "einstellungen";
+  const setTab = (t: Tab) => setParams({ tab: t });
+
+  return (
+    <div className="space-y-4">
+      <h1 className="text-2xl font-semibold">Mein Konto</h1>
+      <div className="flex gap-1 border-b border-stone-200" role="tablist">
+        {(
+          [
+            ["ideen", "idea", "Ideen"],
+            ["einstellungen", "settings", "Einstellungen"],
+          ] as const
+        ).map(([id, icon, label]) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-2 text-sm font-medium ${
+              tab === id ? "border-brand-700 text-brand-700" : "border-transparent text-stone-500 hover:text-stone-800"
+            }`}
+          >
+            <Icon name={icon} />
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "ideen" ? <IdeasPanel /> : <SettingsPanel />}
+    </div>
+  );
+}
+
+function SettingsPanel() {
   const account = useQuery({ queryKey: ["account"], queryFn: accountApi.get });
   const [params, setParams] = useSearchParams();
   const linkError = params.get("error");
   const linkConfirmed = params.get("adresse") === "bestaetigt" && !linkError;
+  const clear = () => setParams({ tab: "einstellungen" });
 
   if (account.isPending) return <Spinner />;
   if (!account.data) return <Alert>Dein Konto konnte nicht geladen werden.</Alert>;
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Mein Konto</h1>
       {linkError && (
         <Alert>
           {authErrorMessage({ code: linkError })}{" "}
-          <button className="underline" onClick={() => setParams({})}>OK</button>
+          <button className="underline" onClick={clear}>OK</button>
         </Alert>
       )}
       {linkConfirmed && (
         <Alert kind="success">
           Bestätigung angekommen. Deine Adresse ist jetzt <b>{account.data.email}</b>. Hast du gerade die Mail an deine bisherige
           Adresse bestätigt, kommt noch ein Link an die neue Adresse. Erst wenn du den öffnest, gilt sie.{" "}
-          <button className="underline" onClick={() => setParams({})}>OK</button>
+          <button className="underline" onClick={clear}>OK</button>
         </Alert>
       )}
       <NameSection account={account.data} />
+      <BirthdaySection account={account.data} />
       <EmailSection account={account.data} />
       <PasswordSection account={account.data} />
       <DevicesSection />
@@ -248,26 +292,57 @@ function DevicesSection() {
   );
 }
 
-function NotificationSection({ account }: { account: AccountDto }) {
+function BirthdaySection({ account }: { account: AccountDto }) {
   const update = useAccountUpdate();
   return (
-    <Section icon="bell" title="Benachrichtigungen">
-      <label className="flex items-start gap-2 text-sm text-stone-700">
-        <input
-          type="checkbox"
-          className="mt-0.5 accent-brand-700"
-          checked={account.emailNotifications}
-          disabled={update.isPending}
-          onChange={(e) => update.mutate({ emailNotifications: e.target.checked })}
-        />
-        <span>
-          Benachrichtigungen auch per Mail bekommen
-          <span className="block text-stone-500">
-            In der App (Glocke oben) siehst du sie immer. Mails zur Anmeldung, zum Passwort und zur Bestätigung deiner Adresse
-            bekommst du unabhängig davon.
+    <Section icon="birthday" title="Geburtstag">
+      <p className="text-sm text-stone-600">
+        Alle in deinen Gruppen sehen deinen Geburtstag auf deiner Liste und bekommen kurz vorher einen Hinweis. Du selbst wirst
+        ein paar Wochen vorher erinnert, deine Liste zu füllen.
+      </p>
+      <BirthdayEditor
+        value={account.birthday}
+        pending={update.isPending}
+        error={update.error?.message}
+        onSave={(birthday, done) => update.mutate({ birthday }, { onSuccess: done })}
+      />
+    </Section>
+  );
+}
+
+const SETTING_HINTS: Record<MailSetting, string> = {
+  emailNotifications: "Zum Beispiel, wenn jemand Neues in eine Gruppe mit einem laufenden Event kommt.",
+  emailLowWishes:
+    "Kommt, wenn auf deiner Liste nur noch höchstens 2 Wünsche frei sind (höchstens alle 2 Wochen). Achtung: Damit erfährst du, dass schon etwas reserviert wurde, aber nicht was.",
+  emailBirthdayReminder: "4 Wochen vor deinem Geburtstag (und dem deiner Kinder): Erinnerung, die Liste zu füllen.",
+  emailGroupBirthdays: "10 Tage vorher, wenn jemand aus deinen Gruppen Geburtstag hat, mit Link zur Wunschliste.",
+  emailEventReminders: "Wenn ein Event eine Erinnerung eingestellt hat, z. B. 3 Wochen vor Weihnachten.",
+};
+
+function NotificationSection({ account }: { account: AccountDto }) {
+  const update = useAccountUpdate();
+  const order: MailSetting[] = ["emailNotifications", "emailBirthdayReminder", "emailGroupBirthdays", "emailEventReminders", "emailLowWishes"];
+  return (
+    <Section icon="bell" title="Mail-Benachrichtigungen">
+      <p className="text-sm text-stone-600">
+        In der App (Glocke oben) siehst du Benachrichtigungen immer. Hier stellst du ein, was zusätzlich per Mail kommt. Mails
+        zur Anmeldung, zum Passwort und zur Bestätigung deiner Adresse bekommst du unabhängig davon.
+      </p>
+      {order.map((key) => (
+        <label key={key} className="flex items-start gap-2 text-sm text-stone-700">
+          <input
+            type="checkbox"
+            className="mt-0.5 accent-brand-700"
+            checked={account[key]}
+            disabled={update.isPending}
+            onChange={(e) => update.mutate({ [key]: e.target.checked })}
+          />
+          <span>
+            {MAIL_SETTING_LABELS[key]}
+            <span className="block text-stone-500">{SETTING_HINTS[key]}</span>
           </span>
-        </span>
-      </label>
+        </label>
+      ))}
       {update.error && <Alert>{update.error.message}</Alert>}
     </Section>
   );
