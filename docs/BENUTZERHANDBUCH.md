@@ -139,6 +139,10 @@ und wählst danach, **ob gewichtelt wird**. Das lässt sich auf der Event-Seite 
 
 ### Für Organisatoren
 
+**Erinnerung:** Hat das Event ein Datum, kannst du einstellen, wie viele Tage vorher alle Teilnehmenden erinnert werden,
+ihre Wunschliste zu füllen (bei neuen Events 21 Tage). Feld leer lassen = keine Erinnerung. So können Familien, die früher
+feiern oder mehr Vorlauf wollen, das selbst festlegen.
+
 Wer das Event angelegt hat oder Gruppen-Admin ist, sieht den Bereich **⚙️ Organisation**:
 
 - **Wird gewichtelt? Ja/Nein** umschalten. Beim Ausschalten wird eine bestehende Auslosung verworfen.
@@ -162,7 +166,19 @@ entscheidet der Organisator. Er bekommt dafür eine Benachrichtigung.
 
 ## 👤 Mein Konto
 
-Über das Personen-Symbol bzw. deinen Namen oben rechts kommst du zu deinem Konto:
+Über das Personen-Symbol bzw. deinen Namen oben rechts kommst du zu deinem Konto. Dort gibt es zwei Reiter:
+**Ideen** und **Einstellungen**.
+
+### 💡 Ideen
+
+Dir fällt beim Kaffee ein, worüber sich Oma freuen würde? Notiere es unter **Ideen**: Person auswählen, Idee
+aufschreiben, optional einen Link dazu. **Nur du siehst deine Ideen**, auch die Person selbst nicht.
+
+- Oben filterst du nach Person, die Zahl zeigt die offenen Ideen.
+- Hast du etwas verschenkt, hake es ab. Es bleibt unter „verschenkt“ erhalten.
+- Auf der Wunschliste einer Person führt dich „Meine Ideen zu …“ direkt zu deinen Ideen für sie.
+
+### ⚙️ Einstellungen
 
 - **Name:** So sehen dich die anderen in deinen Gruppen (1 bis 50 Zeichen).
 - **E-Mail-Adresse:** Gib die neue Adresse ein. Zuerst bekommt deine bisherige Adresse eine Mail, in der du die
@@ -171,7 +187,15 @@ entscheidet der Organisator. Er bekommt dafür eine Benachrichtigung.
   dabei auf allen anderen Geräten abgemeldet. Du bekommst zur Sicherheit eine Mail. Passwort vergessen oder bisher nur
   per Anmeldelink angemeldet? Dann lass dir einen Link zum Festlegen schicken.
 - **Angemeldete Geräte:** „Auf allen anderen Geräten abmelden“ beendet alle Anmeldungen außer der aktuellen.
-- **Benachrichtigungen:** Hier schaltest du die Mails zu Benachrichtigungen ab. In der App siehst du sie trotzdem.
+- **Geburtstag:** Tag und Monat, das Jahr ist freiwillig. Alle in deinen Gruppen sehen ihn auf deiner Liste und
+  bekommen 10 Tage vorher einen Hinweis. Du selbst wirst 4 Wochen vorher erinnert, deine Liste zu füllen. Den Geburtstag
+  deiner Kinder trägst du in den Einstellungen des Kinderprofils ein.
+- **Mail-Benachrichtigungen:** Jede Art von Mail lässt sich einzeln abschalten: allgemeine Benachrichtigungen,
+  Erinnerung vor deinem Geburtstag, Geburtstage in deinen Gruppen, Erinnerung vor Events und der Hinweis, wenn auf
+  deiner Liste nur noch wenige Wünsche frei sind. In jeder Mail steht außerdem ein Link zum Abbestellen.
+- **Wenige Wünsche frei:** Standardmäßig aus. Eingeschaltet bekommst du einen Hinweis, wenn höchstens noch 2 Wünsche
+  frei sind, damit du nachlegen kannst. Dadurch erfährst du, dass schon etwas reserviert wurde, aber nie was oder von
+  wem.
 
 ## Häufige Fragen
 

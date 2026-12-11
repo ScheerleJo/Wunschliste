@@ -82,6 +82,10 @@ export const auth = betterAuth({
     },
   },
   user: {
+    // Bei der Registrierung abfragbar: Mail bei wenigen freien Wünschen (verrät Reservierungen, deshalb standardmäßig aus)
+    additionalFields: {
+      emailLowWishes: { type: "boolean", required: false, defaultValue: false, input: true },
+    },
     changeEmail: {
       enabled: true,
       // Zuerst bestätigt die bisherige Adresse die Änderung, danach die neue Adresse (Schutz vor Übernahme des Kontos).

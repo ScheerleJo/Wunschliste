@@ -36,7 +36,17 @@ async function followMailLink(text: string) {
 describe("Konto-Daten", () => {
   it("liefert Name, Adresse, Mail-Einstellung und ob ein Passwort gesetzt ist", async () => {
     const res = await call(anna, "GET", "/account");
-    expect(res.body).toEqual({ name: "Anna", email: anna.email, emailNotifications: true, hasPassword: true });
+    expect(res.body).toEqual({
+      name: "Anna",
+      email: anna.email,
+      birthday: null,
+      emailNotifications: true,
+      emailLowWishes: false,
+      emailBirthdayReminder: true,
+      emailGroupBirthdays: true,
+      emailEventReminders: true,
+      hasPassword: true,
+    });
     expect((await call(null, "GET", "/account")).status).toBe(401);
   });
 
@@ -133,5 +143,70 @@ describe("Mail-Benachrichtigungen", () => {
     sent.length = 0;
     await notify([anna.id], { title: "Noch eine", body: "Test" });
     expect(sent.map((m) => m.to)).toEqual([anna.email]);
+  });
+});
+
+describe("Geburtstag", () => {
+  it("Tag und Monat, Jahr optional; ungültige Daten werden abgelehnt", async () => {
+    let res = await call(anna, "PATCH", "/account", { birthday: { day: 14, month: 3 } });
+    expect(res.body.birthday).toEqual({ day: 14, month: 3, year: null });
+    res = await call(anna, "PATCH", "/account", { birthday: { day: 29, month: 2, year: 1992 } });
+    expect(res.body.birthday).toEqual({ day: 29, month: 2, year: 1992 });
+    expect((await call(anna, "PATCH", "/account", { birthday: { day: 29, month: 2, year: 1993 } })).status).toBe(400);
+    expect((await call(anna, "PATCH", "/account", { birthday: { day: 31, month: 4 } })).status).toBe(400);
+    expect((await call(anna, "PATCH", "/account", { birthday: { day: 1, month: 1, year: 3000 } })).status).toBe(400);
+    res = await call(anna, "PATCH", "/account", { birthday: null });
+    expect(res.body.birthday).toBeNull();
+  });
+});
+
+describe("Mail-Einstellungen und Abmelde-Link", () => {
+  it("jede Mail hat einen Abmelde-Link und List-Unsubscribe-Header für genau diese Einstellung", async () => {
+    await notify([anna.id], { title: "Hallo", body: "Test" }, { setting: "emailGroupBirthdays" });
+    const mail = sent[0] as unknown as { text: string; headers: Record<string, string> };
+    expect(mail.headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
+    const oneClick = new URL(mail.headers["List-Unsubscribe"]!.slice(1, -1));
+    expect(oneClick.pathname).toBe("/api/unsubscribe");
+    expect(mail.text).toContain("/abmelden?token=");
+
+    const preview = await call(null, "GET", `/unsubscribe${oneClick.search}`);
+    expect(preview.body).toMatchObject({ setting: "emailGroupBirthdays", email: anna.email, disabled: false });
+
+    // One-Click wie ein Mailprogramm: POST ohne Anmeldung
+    const res = await app.request(oneClick.pathname + oneClick.search, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "List-Unsubscribe=One-Click",
+    });
+    expect(res.status).toBe(200);
+    const account = (await call(anna, "GET", "/account")).body;
+    expect(account.emailGroupBirthdays).toBe(false);
+    expect(account.emailNotifications).toBe(true);
+  });
+
+  it("gefälschte oder veränderte Links funktionieren nicht", async () => {
+    await notify([anna.id], { title: "Hallo", body: "Test" });
+    const token = (sent[0] as unknown as { headers: Record<string, string> }).headers["List-Unsubscribe"]!.match(/token=([^>]+)/)![1]!;
+    const [payload, sig] = token.split(".");
+    const forged = Buffer.from(`${ben.id}:emailNotifications`).toString("base64url");
+    expect((await call(null, "POST", `/unsubscribe?token=${forged}.${sig}`)).status).toBe(404);
+    expect((await call(null, "POST", `/unsubscribe?token=${payload}.x${sig}`)).status).toBe(404);
+    expect((await call(null, "POST", "/unsubscribe")).status).toBe(404);
+  });
+
+  it("„wenige Wünsche frei“ ist standardmäßig aus und lässt sich bei der Registrierung einschalten", async () => {
+    const inv = await call(anna, "POST", "/groups", { name: "Familie" });
+    const link = await call(anna, "POST", `/groups/${inv.body.id}/invites`, {});
+    const token = link.body.url.split("/").pop();
+    const res = await app.request("/api/auth/sign-up/email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: "http://localhost:5173", "x-invite-token": token },
+      body: JSON.stringify({ name: "Cara", email: "cara@example.com", password: PASSWORD, emailLowWishes: true }),
+    });
+    expect(res.status).toBe(200);
+    const [cara] = await db.select().from(user).where(eq(user.email, "cara@example.com"));
+    expect(cara!.emailLowWishes).toBe(true);
+    const [annaRow] = await db.select().from(user).where(eq(user.id, anna.id));
+    expect(annaRow!.emailLowWishes).toBe(false);
   });
 });

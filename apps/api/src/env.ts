@@ -27,6 +27,9 @@ function databaseUrl(): string {
 
 export const env = {
   isProduction,
+  isTest: process.env.NODE_ENV === "test",
+  /** Zeitzone für Geburtstage, Event-Daten und die Uhrzeit der täglichen Erinnerungen */
+  timeZone: process.env.APP_TIMEZONE?.trim() || "Europe/Berlin",
   port: Number(process.env.PORT ?? 3000),
   appUrl: required("APP_URL", isProduction ? undefined : "http://localhost:5173"),
   databaseUrl: databaseUrl(),

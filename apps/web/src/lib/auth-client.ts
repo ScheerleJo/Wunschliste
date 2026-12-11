@@ -1,9 +1,13 @@
 import { createAuthClient } from "better-auth/react";
-import { magicLinkClient } from "better-auth/client/plugins";
+import { inferAdditionalFields, magicLinkClient } from "better-auth/client/plugins";
 
 export const authClient = createAuthClient({
   basePath: "/api/auth",
-  plugins: [magicLinkClient()],
+  plugins: [
+    magicLinkClient(),
+    // Zusätzliches Feld bei der Registrierung (siehe user.additionalFields in apps/api/src/auth.ts)
+    inferAdditionalFields({ user: { emailLowWishes: { type: "boolean", required: false } } }),
+  ],
 });
 
 /** Übersetzt die häufigsten Fehlercodes von Better Auth ins Deutsche. */

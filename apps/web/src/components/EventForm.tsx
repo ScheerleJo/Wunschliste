@@ -29,6 +29,8 @@ export function EventForm({
   const [min, setMin] = useState(toInput(initial?.budgetMinCents));
   const [max, setMax] = useState(toInput(initial?.budgetMaxCents));
   const [description, setDescription] = useState(initial?.description ?? "");
+  // Neue Events: standardmäßig 3 Wochen vorher erinnern; leer = keine Erinnerung
+  const [reminder, setReminder] = useState(initial ? (initial.reminderDaysBefore?.toString() ?? "") : "21");
   const [error, setError] = useState<string | null>(null);
   const discardsDraw = initial?.type === "secret_santa" && initial.status !== "draft" && type === "standard";
 
@@ -39,7 +41,9 @@ export function EventForm({
     const budgetMinCents = parsePriceToCents(min);
     const budgetMaxCents = parsePriceToCents(max);
     if (budgetMinCents === undefined || budgetMaxCents === undefined) return setError("Bitte gib das Budget als Zahl an, z. B. 25");
-    const parsed = eventInputSchema.safeParse({ type, name, date: date || null, budgetMinCents, budgetMaxCents, description });
+    const reminderDaysBefore = reminder.trim() === "" ? null : Number(reminder);
+    if (reminderDaysBefore !== null && !Number.isInteger(reminderDaysBefore)) return setError("Bitte gib die Erinnerung in ganzen Tagen an");
+    const parsed = eventInputSchema.safeParse({ type, name, date: date || null, budgetMinCents, budgetMaxCents, description, reminderDaysBefore });
     if (!parsed.success) return setError(parsed.error.issues[0]!.message);
     setError(null);
     onSubmit(gid, parsed.data);
@@ -66,6 +70,24 @@ export function EventForm({
       )}
       <Field label="Name" placeholder="z. B. Wichteln Weihnachten 2026" value={name} onChange={(e) => setName(e.target.value)} />
       <Field label="Datum (optional)" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      {date && (
+        <div>
+          <label className="flex flex-wrap items-center gap-2 text-sm text-stone-700">
+            <Icon name="bell" />
+            Alle Teilnehmenden
+            <input
+              className="w-16 rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-center text-base"
+              inputMode="numeric"
+              maxLength={2}
+              value={reminder}
+              onChange={(e) => setReminder(e.target.value.replace(/\D/g, ""))}
+              aria-label="Tage vorher"
+            />
+            Tage vorher erinnern, ihre Wunschliste zu füllen
+          </label>
+          <p className="mt-1 text-xs text-stone-500">Leer lassen, wenn niemand erinnert werden soll.</p>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <Field label="Budget ab €" inputMode="decimal" value={min} onChange={(e) => setMin(e.target.value)} placeholder="optional" />
         <Field label="Budget bis €" inputMode="decimal" value={max} onChange={(e) => setMax(e.target.value)} placeholder="optional" />

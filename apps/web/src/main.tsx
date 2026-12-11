@@ -27,6 +27,7 @@ import { HomePage } from "./pages/HomePage.tsx";
 import { StartPage } from "./pages/StartPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { RegisterPage } from "./pages/RegisterPage.tsx";
+import { UnsubscribePage } from "./pages/UnsubscribePage.tsx";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage.tsx";
 import { useMe } from "./lib/use-me.ts";
 import { safeRedirect } from "./lib/auth-client.ts";
@@ -64,6 +65,7 @@ const router = createBrowserRouter([
   { path: "/admin", element: <AdminPage /> },
   { path: "/passwort-vergessen", element: <ForgotPasswordPage /> },
   { path: "/passwort-zuruecksetzen", element: <ResetPasswordPage /> },
+  { path: "/abmelden", element: <UnsubscribePage /> },
   {
     element: (
       <RequireAuth>

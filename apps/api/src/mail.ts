@@ -31,6 +31,7 @@ export interface Mail {
   subject: string;
   text: string;
   html?: string;
+  headers?: Record<string, string>;
 }
 
 /** Übersetzt typische SMTP-Fehler in einen konkreten Hinweis, was in der .env zu ändern ist. */
@@ -63,8 +64,14 @@ export function explainMailError(err: unknown): string {
   return `Unbekannter Mailfehler: ${e.response ?? e.message ?? String(err)}`;
 }
 
+/** Ohne SMTP: die zuletzt "verschickten" Mails (für Tests) */
+export const outbox: Mail[] = [];
+
 export async function sendMail(mail: Mail) {
   if (!transport) {
+    outbox.push(mail);
+    if (outbox.length > 200) outbox.shift();
+    if (env.isTest) return;
     console.log(`\n[Mail an ${mail.to}] ${mail.subject}\n${mail.text}\n`);
     return;
   }
@@ -95,6 +102,38 @@ export async function checkMailSetup() {
     console.error(`✉️  Mailserver-Prüfung fehlgeschlagen: ${explainMailError(err)}`);
   }
   for (const w of warnings) console.warn(`✉️  Hinweis: ${w}`);
+}
+
+const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/**
+ * Benachrichtigungs-Mail mit Button und Abmelde-Link. Setzt die Header List-Unsubscribe und
+ * List-Unsubscribe-Post (Abmelden mit einem Klick direkt im Mailprogramm, z. B. bei Gmail).
+ */
+export function notificationMail(opts: {
+  to: string;
+  subject: string;
+  intro: string;
+  button?: { text: string; url: string };
+  /** pageUrl: Link im Text, oneClickUrl: POST-Ziel für den Header */
+  unsubscribe: { pageUrl: string; oneClickUrl: string; label: string };
+}): Mail {
+  const { to, subject, intro, button, unsubscribe } = opts;
+  const footerText = `Du bekommst diese Mail wegen deiner Einstellung „${unsubscribe.label}“. Abbestellen: ${unsubscribe.pageUrl}\nAlle Mail-Einstellungen: ${env.appUrl}/konto?tab=einstellungen`;
+  return {
+    to,
+    subject,
+    text: `${intro}${button ? `\n\n${button.text}: ${button.url}` : ""}\n\n${APP_NAME}\n\n--\n${footerText}`,
+    html: `<p>${escapeHtml(intro).replace(/\n/g, "<br>")}</p>
+${button ? `<p><a href="${button.url}" style="display:inline-block;padding:10px 18px;background:#b91c1c;color:#fff;border-radius:8px;text-decoration:none">${escapeHtml(button.text)}</a></p>` : ""}
+<p style="color:#999;font-size:12px">🎄 ${APP_NAME}</p>
+<p style="color:#999;font-size:12px">Du bekommst diese Mail wegen deiner Einstellung „${escapeHtml(unsubscribe.label)}“.<br>
+<a href="${unsubscribe.pageUrl}" style="color:#999">Diese Mails abbestellen</a> · <a href="${env.appUrl}/konto?tab=einstellungen" style="color:#999">Alle Mail-Einstellungen</a></p>`,
+    headers: {
+      "List-Unsubscribe": `<${unsubscribe.oneClickUrl}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+  };
 }
 
 /** Einfache Mail mit einem Button-Link */

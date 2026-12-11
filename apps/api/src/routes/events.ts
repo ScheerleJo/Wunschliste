@@ -300,6 +300,7 @@ eventRoutes.post("/groups/:groupId/events", async (c) => {
         date: input.date || null,
         budgetMinCents: input.budgetMinCents ?? null,
         budgetMaxCents: input.budgetMaxCents ?? null,
+        reminderDaysBefore: input.reminderDaysBefore ?? null,
         createdByUserId: u.id,
       })
       .returning();
@@ -342,6 +343,7 @@ eventRoutes.get("/events/:eventId", async (c) => {
   const body: EventDetailDto = {
     ...summary!,
     description: e.description,
+    reminderDaysBefore: e.reminderDaysBefore,
     createdByName: creator[0]?.name ?? null,
     canManage: ev.canManage,
     participants: participants.map((p) => ({ profileId: p.profileId, displayName: p.displayName, managed: p.userId === null })),
@@ -379,6 +381,7 @@ eventRoutes.patch("/events/:eventId", async (c) => {
       date: input.date || null,
       budgetMinCents: input.budgetMinCents ?? null,
       budgetMaxCents: input.budgetMaxCents ?? null,
+      ...(input.reminderDaysBefore !== undefined ? { reminderDaysBefore: input.reminderDaysBefore } : {}),
     })
     .where(eq(event.id, ev.e.id));
   return c.json({ ok: true });

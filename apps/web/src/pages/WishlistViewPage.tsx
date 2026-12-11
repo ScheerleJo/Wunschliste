@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { formatBudget, formatPrice, type ViewWishDto } from "@wunschliste/shared";
+import { formatBirthday, formatBudget, formatPrice, type ViewWishDto } from "@wunschliste/shared";
 import { LinkChips } from "../components/LinkChips.tsx";
 import { PurchasedToggle, confirmRelease, purchasedWarning } from "../components/PurchasedToggle.tsx";
 import { WishThumb } from "../components/WishThumb.tsx";
@@ -41,7 +41,7 @@ export function WishlistViewPage() {
     );
   }
 
-  const { profile, sharedGroups, wishes } = list.data;
+  const { profile, sharedGroups, wishes, myIdeaCount } = list.data;
   const shown = onlyAvailable ? wishes.filter((w) => w.reservation !== "reserved") : wishes;
   const availableCount = wishes.filter((w) => w.reservation === "available").length;
 
@@ -53,6 +53,20 @@ export function WishlistViewPage() {
           Über {sharedGroups.map((g) => g.name).join(", ")} · {wishes.length} {wishes.length === 1 ? "Wunsch" : "Wünsche"},{" "}
           {availableCount} verfügbar
         </p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          {profile.birthday && (
+            <span className="text-stone-600">
+              <Icon name="birthday" className="mr-1 text-brand-700" />
+              Geburtstag: {formatBirthday(profile.birthday)}
+            </span>
+          )}
+          <Link to={`/konto?tab=ideen&person=${profile.id}`} className="text-brand-700 hover:underline" title="Nur du siehst deine Ideen">
+            <Icon name="idea" className="mr-1" />
+            Meine Ideen zu {profile.displayName}
+            {myIdeaCount > 0 ? ` (${myIdeaCount})` : ""}
+            <Icon name="private" className="ml-1.5 text-xs text-stone-400" label="nur für dich sichtbar" />
+          </Link>
+        </div>
       </div>
 
       {event.data && formatBudget(event.data.budgetMinCents, event.data.budgetMaxCents) && (
