@@ -79,7 +79,7 @@ Schritt-für-Schritt-Anleitung (LXC, Docker, Cloudflare, Nginx Proxy Manager, Ba
 Kurzfassung:
 
 ```bash
-cp .env.example .env      # APP_URL, BETTER_AUTH_SECRET, POSTGRES_PASSWORD, SMTP_* setzen
+cp .env.example .env      # APP_URL, BETTER_AUTH_SECRET, POSTGRES_PASSWORD, APP_ENV, SMTP_* setzen
 docker compose up -d --build
 sh scripts/backup.sh      # Sicherung von Datenbank und Bildern
 ```
