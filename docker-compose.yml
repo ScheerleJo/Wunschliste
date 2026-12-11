@@ -14,7 +14,11 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      DATABASE_URL: postgres://wunschliste:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD in .env setzen}@db:5432/wunschliste
+      # Die App setzt die Adresse aus DATABASE_HOST + POSTGRES_PASSWORD (aus der .env) selbst zusammen,
+      # so dürfen im Passwort auch Sonderzeichen stehen. DATABASE_URL leer = eine evtl. Zeile in der .env ignorieren.
+      DATABASE_URL: ""
+      DATABASE_HOST: db
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD in .env setzen}
       UPLOAD_DIR: /data/uploads
     ports:
       - "${APP_PORT:-3000}:3000"

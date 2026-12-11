@@ -77,7 +77,7 @@ SMTP_PASS=...
 MAIL_FROM="Wunschbaum <postfach@deine-domain.de>"
 ```
 
-`DATABASE_URL` und `UPLOAD_DIR` setzt die `docker-compose.yml` selbst, die Zeilen aus der Vorlage werden ignoriert.
+`DATABASE_URL` und `UPLOAD_DIR` setzt die `docker-compose.yml` selbst (die Datenbank-Adresse wird aus `POSTGRES_PASSWORD` gebildet, Sonderzeichen im Passwort sind erlaubt), die Zeilen aus der Vorlage werden ignoriert.
 
 **Zu `FONTAWESOME_PACKAGE_TOKEN`:** Die Icons kommen aus Font Awesome Pro. Beim `docker compose up -d --build` wird
 der Token als *Build-Secret* an `pnpm install` übergeben. Er landet nicht im fertigen Image, nicht in dessen Verlauf und

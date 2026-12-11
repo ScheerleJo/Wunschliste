@@ -6,14 +6,30 @@ function required(name: string, fallback?: string): string {
 
 const isProduction = process.env.NODE_ENV === "production";
 
+/**
+ * Datenbank-Adresse: entweder fertig als DATABASE_URL (lokale Entwicklung) oder – wie in der
+ * docker-compose.yml – aus DATABASE_HOST und POSTGRES_PASSWORD zusammengesetzt. Das Passwort wird dabei
+ * URL-kodiert, damit Sonderzeichen wie / + = @ die Adresse nicht zerstören.
+ */
+function databaseUrl(): string {
+  const url = process.env.DATABASE_URL?.trim();
+  if (url) return url;
+  const host = process.env.DATABASE_HOST?.trim();
+  const password = process.env.POSTGRES_PASSWORD;
+  if (host && password) {
+    return `postgres://wunschliste:${encodeURIComponent(password)}@${host}:5432/wunschliste`;
+  }
+  return required(
+    "DATABASE_URL",
+    isProduction ? undefined : "postgres://wunschliste:wunschliste@localhost:5432/wunschliste",
+  );
+}
+
 export const env = {
   isProduction,
   port: Number(process.env.PORT ?? 3000),
   appUrl: required("APP_URL", isProduction ? undefined : "http://localhost:5173"),
-  databaseUrl: required(
-    "DATABASE_URL",
-    isProduction ? undefined : "postgres://wunschliste:wunschliste@localhost:5432/wunschliste",
-  ),
+  databaseUrl: databaseUrl(),
   authSecret: required("BETTER_AUTH_SECRET", isProduction ? undefined : "dev-secret-nicht-in-produktion-verwenden"),
   smtp: {
     host: process.env.SMTP_HOST || undefined,
