@@ -19,7 +19,9 @@ Du hast schon ein Konto? Dann auf der Einladungsseite „Anmelden und beitreten�
 **Anmelden** geht mit Passwort oder ganz ohne: „Per Mail-Link“ wählen, dann kommt ein Anmeldelink per Mail.
 Passwort vergessen? Auf der Anmeldeseite „Passwort vergessen?“ antippen.
 
-**Tipp fürs Handy:** Im Browser-Menü „Zum Startbildschirm hinzufügen“ wählen. Dann öffnet sich der Wunschbaum wie eine App.
+**Tipp fürs Handy:** Den Wunschbaum auf den Startbildschirm legen, dann öffnet er sich wie eine App, mit eigenem Icon und ohne Adressleiste.
+- **iPhone (Safari):** Teilen-Symbol □↑ → „Zum Home-Bildschirm“.
+- **Android (Chrome):** Menü ⋮ → „Zum Startbildschirm hinzufügen“ bzw. „App installieren“.
 
 ---
 

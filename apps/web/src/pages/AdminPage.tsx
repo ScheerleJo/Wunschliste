@@ -104,7 +104,7 @@ function AdminShell({ email }: { email: string }) {
 
   return (
     <div className="min-h-dvh">
-      <header className="bg-stone-900 text-white">
+      <header className="bg-stone-900 pt-[env(safe-area-inset-top)] text-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-3">
           <img src="/favicon.svg" alt="" className="h-7 w-7" />
           <span className="font-semibold">{APP_NAME} · Administration</span>
