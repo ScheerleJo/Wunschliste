@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
+import { secureHeaders } from "hono/secure-headers";
 import { app as api } from "./app.ts";
 import { runMigrations } from "./db/migrate.ts";
 import { env } from "./env.ts";
@@ -39,6 +40,27 @@ try {
 }
 
 const server = new Hono();
+// Sicherheits-Header für App und API: kein Einbetten in fremde Seiten (Clickjacking), keine fremden Skripte,
+// keine Adressen mit Tokens im Referer an verlinkte Shops.
+server.use(
+  "*",
+  secureHeaders({
+    contentSecurityPolicy: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'"],
+      imgSrc: ["'self'", "data:", "blob:"],
+      connectSrc: ["'self'"],
+      objectSrc: ["'none'"],
+      baseUri: ["'self'"],
+      formAction: ["'self'"],
+      frameAncestors: ["'none'"],
+    },
+    referrerPolicy: "strict-origin-when-cross-origin",
+    // HSTS nur bei https (lokal läuft die App über http)
+    strictTransportSecurity: env.appUrl.startsWith("https://") ? "max-age=31536000" : false,
+  }),
+);
 server.route("/", api);
 
 // In Produktion liefert die API auch die gebaute Web-App aus (ein Container).

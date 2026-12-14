@@ -17,6 +17,7 @@ import { linkMail, sendMail } from "../mail.ts";
 import { requireAdmin, requireMember } from "../services/groups.ts";
 import { inviteUrl, newToken } from "../services/invites.ts";
 import { getOwnProfile } from "../services/profiles.ts";
+import { requireInviteMailQuota } from "../services/mail-limits.ts";
 import { managedProfileIds } from "./children.ts";
 
 export const groupRoutes = new Hono<AppEnv>();
@@ -238,6 +239,7 @@ groupRoutes.post("/:groupId/invites", async (c) => {
   const [g] = await db.select({ name: group.name }).from(group).where(eq(group.id, groupId));
 
   const email = input.email?.toLowerCase() ?? null;
+  if (email) await requireInviteMailQuota(u.id);
   const [invite] = await db
     .insert(groupInvite)
     .values({

@@ -166,6 +166,9 @@ describe("Meine Reservierungen und Hinweise", () => {
     await call(anna, "DELETE", `/wishes/${d.id}`);
     const states = Object.fromEntries((await mine(ben)).map((r) => [r.title, r.state]));
     expect(states).toEqual({ Archiviert: "archived", Gelöscht: "deleted" });
+    // Badge in der Navigation: Anzahl der Reservierungen mit Hinweis
+    expect((await call(ben, "GET", "/reservations/notices")).body).toEqual({ count: 2 });
+    expect((await call(cara, "GET", "/reservations/notices")).body).toEqual({ count: 0 });
     // Freigeben eines gelöschten Wunsches entfernt ihn endgültig
     await release(ben, d.id);
     expect((await db.select().from(wish).where(eq(wish.id, d.id))).length).toBe(0);

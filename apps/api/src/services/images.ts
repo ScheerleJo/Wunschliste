@@ -11,7 +11,7 @@ const ALLOWED_FORMATS = new Set(["jpeg", "png", "webp", "gif", "heif", "avif"]);
 const FULL_SIZE = 1600;
 const THUMB_SIZE = 480;
 
-export const uploadRoot = path.resolve(env.uploadDir);
+const uploadRoot = path.resolve(env.uploadDir);
 
 /** Absoluter Pfad zu einer gespeicherten Datei; verhindert Pfade außerhalb des Upload-Ordners. */
 export function resolveUpload(relative: string) {

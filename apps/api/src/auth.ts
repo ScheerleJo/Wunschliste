@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { betterAuth } from "better-auth";
-import { APP_NAME } from "@wunschliste/shared";
+import { APP_NAME, HANDOVER_HEADER, INVITE_HEADER } from "@wunschliste/shared";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { magicLink } from "better-auth/plugins/magic-link";
@@ -10,11 +10,6 @@ import { env } from "./env.ts";
 import { linkMail, sendMail } from "./mail.ts";
 import { loadInvite } from "./services/invites.ts";
 import { loadHandover } from "./services/handover.ts";
-
-/** Header, mit dem der Client den Einladungs-Token bei der Registrierung mitschickt */
-export const INVITE_HEADER = "x-invite-token";
-/** Header für die Registrierung über einen Übergabelink (Kinderprofil) */
-export const HANDOVER_HEADER = "x-handover-token";
 
 export const auth = betterAuth({
   appName: APP_NAME,

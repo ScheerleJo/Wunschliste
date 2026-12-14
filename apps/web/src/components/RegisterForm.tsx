@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import { signUpSchema } from "@wunschliste/shared";
+import { HANDOVER_HEADER, INVITE_HEADER, signUpSchema } from "@wunschliste/shared";
 import { Alert, Button, Field } from "./ui.tsx";
 import { authClient, authErrorMessage } from "../lib/auth-client.ts";
 
@@ -40,8 +40,8 @@ export function RegisterForm({ inviteToken, handoverToken, callbackURL = "/", fi
       callbackURL,
       fetchOptions: {
         headers: {
-          ...(inviteToken ? { "x-invite-token": inviteToken } : {}),
-          ...(handoverToken ? { "x-handover-token": handoverToken } : {}),
+          ...(inviteToken ? { [INVITE_HEADER]: inviteToken } : {}),
+          ...(handoverToken ? { [HANDOVER_HEADER]: handoverToken } : {}),
         },
       },
     });

@@ -17,17 +17,17 @@ import { notify } from "./notifications.ts";
 import { birthdayOf, recipientsForProfile } from "./profiles.ts";
 
 /** Höchstens so viele freie Wünsche → Hinweis „Liste auffüllen“ */
-export const LOW_WISHES_THRESHOLD = 2;
+const LOW_WISHES_THRESHOLD = 2;
 /** Frühestens nach so vielen Tagen erneut */
-export const LOW_WISHES_PAUSE_DAYS = 14;
+const LOW_WISHES_PAUSE_DAYS = 14;
 /** Erinnerung an das Geburtstagskind so viele Tage vorher */
-export const BIRTHDAY_SELF_DAYS = 28;
+const BIRTHDAY_SELF_DAYS = 28;
 /** Hinweis an die Gruppen so viele Tage vorher */
-export const BIRTHDAY_GROUP_DAYS = 10;
+const BIRTHDAY_GROUP_DAYS = 10;
 /** Unter so vielen aktiven Wünschen heißt es „füll deine Liste auf“, sonst „schau, ob alles aktuell ist“ */
-export const WELL_FILLED = 5;
+const WELL_FILLED = 5;
 /** Ab dieser Uhrzeit (Ortszeit) verschickt der tägliche Job Erinnerungen */
-export const SEND_FROM_HOUR = 9;
+const SEND_FROM_HOUR = 9;
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -115,7 +115,7 @@ export function localDate(now: Date, timeZone = env.timeZone): Ymd {
   return { y: y!, m: m!, d: d! };
 }
 
-export function localHour(now: Date, timeZone = env.timeZone): number {
+function localHour(now: Date, timeZone = env.timeZone): number {
   return Number(new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", hourCycle: "h23" }).format(now));
 }
 

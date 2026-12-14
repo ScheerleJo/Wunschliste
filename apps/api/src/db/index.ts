@@ -5,5 +5,3 @@ import * as schema from "./schema.ts";
 
 export const sqlClient = postgres(env.databaseUrl, { max: 10, onnotice: () => {} });
 export const db = drizzle(sqlClient, { schema });
-export type Db = typeof db;
-export { schema };

@@ -8,8 +8,6 @@ import { env } from "../env.ts";
 export const newToken = () => randomBytes(24).toString("base64url");
 export const inviteUrl = (token: string) => `${env.appUrl}/einladung/${token}`;
 
-export type InviteState = NonNullable<Awaited<ReturnType<typeof loadInvite>>>;
-
 /** Lädt eine Einladung samt Gruppe und prüft, ob sie noch gültig ist. */
 export async function loadInvite(token: string) {
   const [row] = await db

@@ -1,7 +1,6 @@
 import { app } from "../src/app.ts";
 import { auth } from "../src/auth.ts";
 import { db } from "../src/db/index.ts";
-import { user } from "../src/db/schema.ts";
 import { sql } from "drizzle-orm";
 
 export const PASSWORD = "test-passwort-123";
@@ -48,10 +47,6 @@ export async function call<T = any>(who: TestUser | null, method: string, path: 
   });
   const json = (await res.json().catch(() => null)) as T;
   return { status: res.status, body: json };
-}
-
-export async function userCount() {
-  return (await db.select().from(user)).length;
 }
 
 /** Datei-Upload als bestimmter Benutzer */

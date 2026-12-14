@@ -20,6 +20,7 @@ import { adminRoutes } from "./routes/admin.ts";
 import { accountRoutes } from "./routes/account.ts";
 import { ideaRoutes } from "./routes/ideas.ts";
 import { getOwnProfile } from "./services/profiles.ts";
+import { env } from "./env.ts";
 
 /** Lädt die Session (falls vorhanden) für alle API-Routen. */
 const sessionMiddleware = createMiddleware<AppEnv>(async (c, next) => {
@@ -35,6 +36,21 @@ app.on(["GET", "POST"], "/auth/*", (c) => auth.handler(c.req.raw));
 
 app.get("/health", (c) => c.json({ ok: true }));
 
+/**
+ * Schutz gegen CSRF: Ändernde Anfragen müssen von der App selbst kommen. Browser schicken bei solchen Anfragen
+ * immer einen Origin-Header mit; fehlt er (z. B. One-Click-Abmeldung aus dem Mailprogramm), ist es kein Browser.
+ * SameSite-Cookies allein reichen nicht, weil andere Dienste unter derselben Domain als „same site“ gelten.
+ */
+const appOrigin = new URL(env.appUrl).origin;
+const originCheck = createMiddleware<AppEnv>(async (c, next) => {
+  if (c.req.method !== "GET" && c.req.method !== "HEAD") {
+    const origin = c.req.header("origin");
+    if (origin && origin !== appOrigin) throw new HTTPException(403, { message: "Ungültige Herkunft" });
+  }
+  await next();
+});
+
+app.use("*", originCheck);
 app.use("*", sessionMiddleware);
 
 app.get("/me", async (c) => {

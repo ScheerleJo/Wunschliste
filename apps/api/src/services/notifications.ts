@@ -22,7 +22,7 @@ export interface NotifyOptions {
 }
 
 /** Spalte in der user-Tabelle zu jeder Mail-Einstellung */
-export const settingColumn = {
+const settingColumn = {
   emailNotifications: user.emailNotifications,
   emailLowWishes: user.emailLowWishes,
   emailBirthdayReminder: user.emailBirthdayReminder,

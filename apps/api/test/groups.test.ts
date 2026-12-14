@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { app } from "../src/app.ts";
+import { outbox } from "../src/mail.ts";
+import { MAX_INVITE_MAILS_PER_DAY } from "../src/services/mail-limits.ts";
 import { call, createUser, resetDb, type TestUser } from "./helpers.ts";
 
 let anna: TestUser, ben: TestUser, cara: TestUser;
@@ -111,6 +113,38 @@ describe("Einladungen", () => {
     const token = inv.body.url.split("/").pop();
     expect((await call(cara, "POST", `/invites/${token}/accept`)).status).toBe(403);
     expect((await call(ben, "POST", `/invites/${token}/accept`)).status).toBe(200);
+  });
+
+  it("Namen landen maskiert im HTML der Mail (kein eingeschleuster Link)", async () => {
+    const id = await createGroup(anna, '<a href="https://boese.example">Klick</a>');
+    await call(anna, "POST", `/groups/${id}/invites`, { email: "neu@example.com" });
+    const mail = outbox.at(-1)!;
+    expect(mail.to).toBe("neu@example.com");
+    expect(mail.html).not.toContain('<a href="https://boese.example">');
+    expect(mail.html).toContain("&lt;a href=&quot;https://boese.example&quot;&gt;");
+  });
+
+  it("Mail-Einladungen sind pro Tag begrenzt, Links ohne Mail nicht", async () => {
+    const id = await createGroup(anna);
+    for (let i = 0; i < MAX_INVITE_MAILS_PER_DAY; i++) {
+      expect((await call(anna, "POST", `/groups/${id}/invites`, { email: `p${i}@example.com` })).status).toBe(201);
+    }
+    expect((await call(anna, "POST", `/groups/${id}/invites`, { email: "zuviel@example.com" })).status).toBe(429);
+    expect((await call(anna, "POST", `/groups/${id}/invites`, {})).status).toBe(201);
+  });
+});
+
+describe("Herkunftsprüfung (CSRF)", () => {
+  it("ändernde Anfragen von fremder Herkunft werden abgelehnt, ohne Origin erlaubt", async () => {
+    const post = (origin?: string) =>
+      app.request("/api/groups", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: anna.cookie, ...(origin ? { Origin: origin } : {}) },
+        body: JSON.stringify({ name: "Test" }),
+      });
+    expect((await post("https://anderer-dienst.example")).status).toBe(403);
+    expect((await post("http://localhost:5173")).status).toBe(201);
+    expect((await post()).status).toBe(201);
   });
 });
 

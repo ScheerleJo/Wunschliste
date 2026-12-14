@@ -3,6 +3,11 @@ import { z } from "zod";
 
 /** Name der App. Zentral hier ändern, wird in Web-App, Mails und Seitentitel verwendet. */
 export const APP_NAME = "Wunschbaum";
+
+/** Header, mit dem der Client bei der Registrierung den Einladungs-Token mitschickt */
+export const INVITE_HEADER = "x-invite-token";
+/** Header für die Registrierung über einen Übergabelink (Kinderprofil) */
+export const HANDOVER_HEADER = "x-handover-token";
 export const APP_TAGLINE = "Wünschen, schenken, pssst.";
 
 export const signUpSchema = z.object({
@@ -307,6 +312,11 @@ export const purchasedSchema = z.object({ purchased: z.boolean() });
  * deleted (vom Wünschenden gelöscht), no_access (Liste nicht mehr sichtbar)
  */
 export type MyReservationState = "ok" | "changed" | "archived" | "deleted" | "no_access";
+
+/** Anzahl der eigenen Reservierungen mit Hinweis (geändert, archiviert, gelöscht, kein Zugriff) */
+export interface ReservationNoticesDto {
+  count: number;
+}
 
 export interface MyReservationDto {
   wishId: string;

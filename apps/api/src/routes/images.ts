@@ -1,15 +1,15 @@
-import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { MAX_IMAGE_UPLOAD_BYTES, MAX_IMAGES_PER_WISH, type WishImageDto } from "@wunschliste/shared";
 import { db } from "../db/index.ts";
 import { reservation, wish, wishImage } from "../db/schema.ts";
 import { requireUser, type AppEnv } from "../lib/context.ts";
 import { badRequest, notFound } from "../lib/http.ts";
 import { canManageProfile } from "../services/access.ts";
-import { InvalidImageError, processAndStore, removeFiles, resolveUpload } from "../services/images.ts";
+import { InvalidImageError, processAndStore, removeFiles } from "../services/images.ts";
+import { sendImage } from "../services/wish-content.ts";
 import { getOwnProfile } from "../services/profiles.ts";
 import { canViewWish } from "../services/visibility.ts";
 import { loadManagedWish } from "./wishes.ts";
@@ -87,14 +87,7 @@ async function serveImage(c: Context<AppEnv>, imageId: string, size: "full" | "t
     ).length > 0;
   if (!allowed) throw notFound("Bild nicht gefunden");
 
-  const data = await readFile(resolveUpload(size === "thumb" ? row.img.thumbPath : row.img.filePath)).catch(() => null);
-  if (!data) throw notFound("Bild nicht gefunden");
-  return c.body(data, 200, {
-    "Content-Type": "image/webp",
-    // privat: nur im Browser des Benutzers zwischenspeichern, Bilder ändern sich nie (neue ID bei neuem Bild)
-    "Cache-Control": "private, max-age=604800, immutable",
-    "X-Content-Type-Options": "nosniff",
-  });
+  return sendImage(c, row.img, size);
 }
 
 imageRoutes.get("/images/:imageId", (c) => serveImage(c, c.req.param("imageId"), "full"));
