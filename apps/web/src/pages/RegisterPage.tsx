@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AuthLayout } from "../components/AuthLayout.tsx";
 import { RegisterForm } from "../components/RegisterForm.tsx";
 import { invitesApi } from "../lib/api.ts";
+import { isFirstLoad } from "../lib/query.ts";
 import { APP_NAME } from "@wunschliste/shared";
 
 /**
@@ -10,11 +11,13 @@ import { APP_NAME } from "@wunschliste/shared";
  * Alle anderen kommen über /einladung/:token.
  */
 export function RegisterPage() {
-  const { data, isPending } = useQuery({ queryKey: ["registration-status"], queryFn: invitesApi.registrationStatus });
+  const status = useQuery({ queryKey: ["registration-status"], queryFn: invitesApi.registrationStatus });
+
+  const { data } = status;
 
   return (
     <AuthLayout title={data?.firstUser ? "Einrichtung: erstes Konto" : "Konto erstellen"}>
-      {isPending ? null : data?.firstUser ? (
+      {isFirstLoad(status) ? null : data?.firstUser ? (
         <>
           <p className="mb-4 text-sm text-stone-600">
             Es gibt noch kein Konto. Du richtest „{APP_NAME}“ ein. Danach kannst du Gruppen anlegen und andere einladen.

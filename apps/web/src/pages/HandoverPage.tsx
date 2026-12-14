@@ -6,7 +6,7 @@ import { RegisterForm } from "../components/RegisterForm.tsx";
 import { Alert, Button, Spinner } from "../components/ui.tsx";
 import { ApiError, childrenApi } from "../lib/api.ts";
 import { useMe } from "../lib/use-me.ts";
-import { isFirstLoad } from "../lib/query.ts";
+import { isFirstLoad, isGone } from "../lib/query.ts";
 
 /** Übernahme eines Kinderprofils durch das Kind selbst */
 export function HandoverPage() {
@@ -19,7 +19,7 @@ export function HandoverPage() {
   const preview = useQuery({ queryKey: ["handover", token], queryFn: () => childrenApi.handoverPreview(token), retry: false });
 
   if (isFirstLoad(me) || isFirstLoad(preview)) return <Spinner />;
-  if (preview.isError || !preview.data) {
+  if (isGone(preview) || !preview.data) {
     return (
       <AuthLayout title="Wunschliste übernehmen">
         <Alert>Diesen Übergabelink gibt es nicht. Prüfe, ob er vollständig ist.</Alert>

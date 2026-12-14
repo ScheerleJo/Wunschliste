@@ -6,6 +6,7 @@ import { childrenApi, groupsApi } from "../lib/api.ts";
 import { Icon } from "../components/Icon.tsx";
 import { BirthdayEditor } from "../components/BirthdayEditor.tsx";
 import type { BirthdayDto } from "@wunschliste/shared";
+import { isFirstLoad, isGone } from "../lib/query.ts";
 
 export function ChildSettingsPage() {
   const { profileId = "" } = useParams();
@@ -32,8 +33,8 @@ export function ChildSettingsPage() {
     onError,
   });
 
-  if (child.isPending) return <Spinner />;
-  if (child.isError || !child.data) {
+  if (isFirstLoad(child)) return <Spinner />;
+  if (isGone(child) || !child.data) {
     return (
       <Card>
         <p>Dieses Kinderprofil gibt es nicht (mehr) oder du verwaltest es nicht.</p>

@@ -7,6 +7,7 @@ import { EventForm } from "../components/EventForm.tsx";
 import { Alert, Badge, Button, Card, Spinner } from "../components/ui.tsx";
 import { eventsApi, groupsApi } from "../lib/api.ts";
 import { Icon } from "../components/Icon.tsx";
+import { isFirstLoad } from "../lib/query.ts";
 
 export const formatDate = (d: string) =>
   new Date(`${d}T12:00:00`).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
@@ -28,7 +29,7 @@ export function EventsPage() {
     onError: (e) => setError(e.message),
   });
 
-  if (events.isPending) return <Spinner />;
+  if (isFirstLoad(events)) return <Spinner />;
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = events.data?.filter((e) => !e.date || e.date >= today) ?? [];
   const past = events.data?.filter((e) => e.date && e.date < today) ?? [];

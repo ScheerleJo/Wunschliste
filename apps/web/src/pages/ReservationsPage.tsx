@@ -7,6 +7,7 @@ import { WishThumb } from "../components/WishThumb.tsx";
 import { Card, Spinner } from "../components/ui.tsx";
 import { reservationsApi } from "../lib/api.ts";
 import { Icon, type IconName } from "../components/Icon.tsx";
+import { isFirstLoad } from "../lib/query.ts";
 
 const notices: Record<Exclude<MyReservationDto["state"], "ok">, { icon: IconName; text: string; tone: string }> = {
   changed: { icon: "edit", text: "Wurde seit deiner Reservierung geändert.", tone: "bg-amber-50 text-amber-800" },
@@ -18,7 +19,7 @@ const notices: Record<Exclude<MyReservationDto["state"], "ok">, { icon: IconName
 /** "Was muss ich noch besorgen?" – alle eigenen Reservierungen, nach Person gruppiert */
 export function ReservationsPage() {
   const list = useQuery({ queryKey: ["reservations"], queryFn: reservationsApi.mine });
-  if (list.isPending) return <Spinner />;
+  if (isFirstLoad(list)) return <Spinner />;
 
   const byPerson = new Map<string, { name: string; items: MyReservationDto[] }>();
   for (const r of list.data ?? []) {

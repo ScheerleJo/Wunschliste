@@ -8,6 +8,7 @@ import { Alert, Badge, Button, Card, Spinner } from "../components/ui.tsx";
 import { eventsApi, groupsApi, householdsApi } from "../lib/api.ts";
 import { formatDate } from "./EventsPage.tsx";
 import { Icon } from "../components/Icon.tsx";
+import { isFirstLoad, isGone } from "../lib/query.ts";
 
 export function EventDetailPage() {
   const { eventId = "" } = useParams();
@@ -15,8 +16,8 @@ export function EventDetailPage() {
   const [editing, setEditing] = useState(false);
   const queryClient = useQueryClient();
 
-  if (ev.isPending) return <Spinner />;
-  if (ev.isError || !ev.data) {
+  if (isFirstLoad(ev)) return <Spinner />;
+  if (isGone(ev) || !ev.data) {
     return (
       <Card>
         <p>Dieses Event gibt es nicht oder du bist nicht in der Gruppe.</p>

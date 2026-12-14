@@ -9,6 +9,7 @@ import { Alert, Badge, Button, Card, Spinner } from "../components/ui.tsx";
 import { eventsApi, reservationsApi } from "../lib/api.ts";
 import { useMe } from "../lib/use-me.ts";
 import { Icon } from "../components/Icon.tsx";
+import { isFirstLoad, isGone } from "../lib/query.ts";
 
 /** Wunschliste einer anderen Person aus Sicht der Schenkenden */
 export function WishlistViewPage() {
@@ -29,8 +30,8 @@ export function WishlistViewPage() {
 
   // Die eigene Liste gibt es nur in der Besitzer-Sicht (ohne Reservierungen)
   if (me && me.profile.id === profileId) return <Navigate to="/liste" replace />;
-  if (list.isPending) return <Spinner />;
-  if (list.isError || !list.data) {
+  if (isFirstLoad(list)) return <Spinner />;
+  if (isGone(list) || !list.data) {
     return (
       <Card>
         <p>Diese Wunschliste gibt es nicht oder ihr seid in keiner gemeinsamen Gruppe.</p>

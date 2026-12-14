@@ -6,13 +6,14 @@ import { Alert, Badge, Button, Card, Field, Spinner, TextArea } from "../compone
 import { ApiError, childrenApi, groupsApi, householdsApi } from "../lib/api.ts";
 import { useMe } from "../lib/use-me.ts";
 import { Icon } from "../components/Icon.tsx";
+import { isFirstLoad, isGone } from "../lib/query.ts";
 
 export function GroupDetailPage() {
   const { groupId = "" } = useParams();
   const group = useQuery({ queryKey: ["groups", groupId], queryFn: () => groupsApi.get(groupId), retry: false });
 
-  if (group.isPending) return <Spinner />;
-  if (group.isError || !group.data) {
+  if (isFirstLoad(group)) return <Spinner />;
+  if (isGone(group) || !group.data) {
     return (
       <Card>
         <p>Diese Gruppe gibt es nicht oder du bist kein Mitglied.</p>
