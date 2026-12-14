@@ -30,16 +30,21 @@ import { RegisterPage } from "./pages/RegisterPage.tsx";
 import { UnsubscribePage } from "./pages/UnsubscribePage.tsx";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage.tsx";
 import { useMe } from "./lib/use-me.ts";
+import { isFirstLoad } from "./lib/query.ts";
+import { ApiError } from "./lib/api.ts";
 import { safeRedirect } from "./lib/auth-client.ts";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
 
 /** Leitet nicht angemeldete Benutzer zur Anmeldung um. */
 function RequireAuth({ children }: { children: ReactNode }) {
-  const { data, isPending, isError } = useMe();
+  const me = useMe();
+  const { data, error } = me;
   const location = useLocation();
-  if (isPending) return <div className="p-8 text-center text-stone-500">Lädt …</div>;
-  if (isError || !data) {
+  if (isFirstLoad(me)) return <div className="p-8 text-center text-stone-500">Lädt …</div>;
+  // Nur bei fehlender Sitzung abmelden; ein kurzer Netzfehler beim Neuladen (z. B. nach dem
+  // Zurückkehren in die App) darf die Seite samt Eingaben nicht wegwerfen.
+  if (!data || (error instanceof ApiError && error.status === 401)) {
     const here = location.pathname + location.search;
     return <Navigate to={here === "/" ? "/anmelden" : `/anmelden?weiter=${encodeURIComponent(here)}`} replace />;
   }
@@ -48,9 +53,10 @@ function RequireAuth({ children }: { children: ReactNode }) {
 
 /** Bereits angemeldete Benutzer brauchen die Anmeldeseiten nicht. */
 function GuestOnly({ children }: { children: ReactNode }) {
-  const { data, isPending } = useMe();
+  const me = useMe();
+  const { data } = me;
   const [params] = useSearchParams();
-  if (isPending) return null;
+  if (isFirstLoad(me)) return null;
   if (data) return <Navigate to={safeRedirect(params.get("weiter"))} replace />;
   return children;
 }

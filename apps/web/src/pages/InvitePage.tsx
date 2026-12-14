@@ -6,6 +6,7 @@ import { RegisterForm } from "../components/RegisterForm.tsx";
 import { Alert, Button, Spinner } from "../components/ui.tsx";
 import { ApiError, invitesApi } from "../lib/api.ts";
 import { useMe } from "../lib/use-me.ts";
+import { isFirstLoad } from "../lib/query.ts";
 
 const reasons = {
   expired: "Diese Einladung ist abgelaufen.",
@@ -23,11 +24,11 @@ export function InvitePage() {
   const preview = useQuery({
     queryKey: ["invite", token, !!me.data],
     queryFn: () => invitesApi.preview(token),
-    enabled: !me.isPending,
+    enabled: !isFirstLoad(me),
     retry: false,
   });
 
-  if (me.isPending || preview.isPending) return <Spinner />;
+  if (isFirstLoad(me) || isFirstLoad(preview)) return <Spinner />;
 
   if (preview.isError || !preview.data) {
     return (
