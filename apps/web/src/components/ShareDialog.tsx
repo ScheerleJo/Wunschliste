@@ -94,6 +94,7 @@ function ShareRow({ link, highlight, onRevoke }: { link: ShareLinkDto; highlight
     <li className={`rounded-xl border p-3 text-sm ${highlight ? "border-success-200 bg-success-50" : "border-stone-200"}`}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="min-w-0 flex-1 basis-40 truncate font-medium"><Icon name="link" className="mr-1.5" />{link.label}</span>
+        <div className="ml-auto flex flex-wrap gap-1.5">
         <Button variant="secondary" size="sm" icon={copied ? "check" : undefined} onClick={copy}>
           {copied ? "Kopiert" : "Kopieren"}
         </Button>
@@ -116,6 +117,7 @@ function ShareRow({ link, highlight, onRevoke }: { link: ShareLinkDto; highlight
         >
           Zurückziehen
         </Button>
+        </div>
       </div>
       <code className="mt-2 block truncate text-xs text-stone-500">{link.url}</code>
       <p className="mt-1 text-xs text-stone-500">
