@@ -5,6 +5,7 @@ import { notificationsApi, reservationsApi } from "../lib/api.ts";
 import { authClient } from "../lib/auth-client.ts";
 import { useMe } from "../lib/use-me.ts";
 import { Icon, type IconName } from "./Icon.tsx";
+import { CountDot } from "./ui.tsx";
 
 const navItems = [
   { to: "/liste", label: "Meine Liste", icon: "gift" as IconName },
@@ -21,12 +22,7 @@ export function AppLayout() {
   const noticeCount = notices.data?.count ?? 0;
   const notifications = useQuery({ queryKey: ["notifications"], queryFn: notificationsApi.list, refetchInterval: 60_000 });
   const unread = notifications.data?.unread ?? 0;
-  const badge = (to: string) =>
-    to === "/reservierungen" && noticeCount > 0 ? (
-      <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">
-        {noticeCount}
-      </span>
-    ) : null;
+  const badge = (to: string) => (to === "/reservierungen" ? <CountDot count={noticeCount} tone="warning" /> : null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -37,7 +33,7 @@ export function AppLayout() {
   }
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${isActive ? "bg-brand-50 text-brand-700" : "text-stone-600 hover:bg-stone-100"}`;
+    `flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap ${isActive ? "bg-brand-50 text-brand-700" : "text-stone-600 hover:bg-stone-100"}`;
 
   return (
     <div className="min-h-dvh pb-20 sm:pb-0">
@@ -65,11 +61,7 @@ export function AppLayout() {
               }
             >
               <Icon name="bell" />
-              {unread > 0 && (
-                <span className="absolute top-0.5 right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">
-                  {unread}
-                </span>
-              )}
+              <CountDot count={unread} className="absolute top-0.5 right-0.5" />
             </NavLink>
             <NavLink
               to="/konto"
@@ -82,8 +74,14 @@ export function AppLayout() {
               <Icon name="account" className="text-lg leading-none" />
               <span className="hidden md:inline">{me?.user.name}</span>
             </NavLink>
-            <button onClick={signOut} className="rounded-lg px-3 py-2 text-stone-600 hover:bg-stone-100">
-              Abmelden
+            {/* Auf dem Handy steht „Abmelden“ unter „Mein Konto“, hier nur am Desktop */}
+            <button
+              onClick={signOut}
+              title="Abmelden"
+              className="hidden items-center gap-2 rounded-lg px-3 py-2 text-stone-600 hover:bg-stone-100 sm:flex"
+            >
+              <Icon name="signOut" />
+              <span className="hidden lg:inline">Abmelden</span>
             </button>
           </div>
         </div>
@@ -101,12 +99,12 @@ export function AppLayout() {
             to={item.to}
             end={item.to === "/liste"}
             className={({ isActive }) =>
-              `flex flex-col items-center gap-0.5 py-2 text-xs ${isActive ? "text-brand-700" : "text-stone-500"}`
+              `flex flex-col items-center gap-1 pt-2 pb-1.5 text-[11px] font-medium ${isActive ? "text-brand-700" : "text-stone-500"}`
             }
           >
-            <span className="relative text-lg leading-none">
+            <span className="relative text-xl leading-none">
               <Icon name={item.icon} />
-              <span className="absolute -top-1 -right-3">{badge(item.to)}</span>
+              <span className="absolute -top-1.5 -right-3">{badge(item.to)}</span>
             </span>
             {item.label}
           </NavLink>

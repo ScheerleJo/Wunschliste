@@ -2,7 +2,8 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { APP_NAME, groupInputSchema, type GroupDetailDto, type GroupMemberDto, type InviteDto } from "@wunschliste/shared";
-import { Alert, Badge, Button, Card, Field, Spinner, TextArea } from "../components/ui.tsx";
+import { Alert, Avatar, Badge, Button, ButtonLink, Card, Checkbox, EmptyState, Field, IconButton, PageHeader, SectionTitle, Select, Spinner, SubTitle, TextArea } from "../components/ui.tsx";
+import { confirmDialog } from "../components/Dialog.tsx";
 import { ApiError, childrenApi, groupsApi, householdsApi } from "../lib/api.ts";
 import { useMe } from "../lib/use-me.ts";
 import { Icon } from "../components/Icon.tsx";
@@ -15,12 +16,16 @@ export function GroupDetailPage() {
   if (isFirstLoad(group)) return <Spinner />;
   if (isGone(group) || !group.data) {
     return (
-      <Card>
-        <p>Diese Gruppe gibt es nicht oder du bist kein Mitglied.</p>
-        <Link to="/gruppen" className="mt-2 inline-block text-sm text-brand-700 hover:underline">
-          <Icon name="back" className="mr-1" />Zu meinen Gruppen
-        </Link>
-      </Card>
+      <EmptyState
+        title="Gruppe nicht gefunden"
+        action={
+          <ButtonLink to="/gruppen" icon="back">
+            Zu meinen Gruppen
+          </ButtonLink>
+        }
+      >
+        Diese Gruppe gibt es nicht oder du bist kein Mitglied.
+      </EmptyState>
     );
   }
 
@@ -29,17 +34,17 @@ export function GroupDetailPage() {
 
   return (
     <div className="space-y-4">
-      <Link to="/gruppen" className="text-sm text-stone-500 hover:underline">
-        <Icon name="back" className="mr-1" />Gruppen
-      </Link>
       <GroupHeader group={g} />
       <MembersCard group={g} />
       <AddChildCard group={g} />
       <HouseholdsCard group={g} />
-      <Link to={`/events?neu&gruppe=${g.id}`} className="block">
-        <div className="rounded-xl border border-dashed border-stone-300 px-4 py-3 text-sm text-stone-600 hover:border-brand-500 hover:text-brand-700">
-          <Icon name="events" className="mr-1.5" />Wichteln oder Fest für diese Gruppe planen <Icon name="forward" className="ml-1" />
-        </div>
+      <Link
+        to={`/events?neu&gruppe=${g.id}`}
+        className="flex items-center gap-3 rounded-2xl border border-dashed border-stone-300 px-4 py-3 text-sm font-medium text-stone-600 hover:border-stone-400 hover:text-stone-900 sm:px-5"
+      >
+        <Icon name="events" className="text-lg text-brand-700" />
+        <span className="flex-1">Wichteln oder Fest für diese Gruppe planen</span>
+        <Icon name="forward" className="text-stone-400" />
       </Link>
       {isAdmin && <InvitesCard groupId={g.id} />}
       <DangerZone group={g} />
@@ -83,12 +88,13 @@ function GroupHeader({ group }: { group: GroupDetailDto }) {
   if (editing) {
     return (
       <Card>
+        <SectionTitle>Gruppe bearbeiten</SectionTitle>
         <form onSubmit={onSubmit} className="space-y-4">
           {error && <Alert>{error}</Alert>}
           <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} />
           <TextArea label="Beschreibung" value={description} onChange={(e) => setDescription(e.target.value)} />
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
+            <Button variant="ghost" onClick={() => setEditing(false)}>
               Abbrechen
             </Button>
             <Button type="submit" disabled={save.isPending}>
@@ -101,17 +107,18 @@ function GroupHeader({ group }: { group: GroupDetailDto }) {
   }
 
   return (
-    <div className="flex items-start justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-semibold">{group.name}</h1>
-        {group.description && <p className="mt-1 text-stone-600">{group.description}</p>}
-      </div>
-      {group.myRole === "admin" && (
-        <Button variant="secondary" onClick={() => setEditing(true)}>
-          Bearbeiten
-        </Button>
-      )}
-    </div>
+    <PageHeader
+      back={{ to: "/gruppen", label: "Gruppen" }}
+      title={group.name}
+      subtitle={group.description}
+      actions={
+        group.myRole === "admin" && (
+          <Button variant="secondary" icon="edit" onClick={() => setEditing(true)}>
+            Bearbeiten
+          </Button>
+        )
+      }
+    />
   );
 }
 
@@ -120,8 +127,8 @@ function GroupHeader({ group }: { group: GroupDetailDto }) {
 function MembersCard({ group }: { group: GroupDetailDto }) {
   const isAdmin = group.myRole === "admin";
   return (
-    <Card className="p-0!">
-      <h2 className="border-b border-stone-100 px-5 py-4 font-semibold">
+    <Card flush>
+      <h2 className="border-b border-stone-100 px-4 py-3.5 text-lg font-semibold sm:px-5">
         Mitglieder <span className="font-normal text-stone-500">({group.members.length})</span>
       </h2>
       <ul className="divide-y divide-stone-100">
@@ -148,52 +155,56 @@ function MemberRow({ groupId, member, canManage }: { groupId: string; member: Gr
   });
 
   return (
-    <li className="px-5 py-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 font-semibold text-brand-700">
-          {member.displayName.charAt(0).toUpperCase()}
-        </div>
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <Link to={member.isMe ? "/liste" : `/liste/${member.profileId}`} className="font-medium hover:text-brand-700 hover:underline">
-            {member.displayName}
-          </Link>
-          {member.isMe && <Badge>Du</Badge>}
-          {member.role === "admin" && <Badge tone="brand">Admin</Badge>}
-          {member.managed && <Badge tone="amber">Kind</Badge>}
-        </div>
-        {member.managedByMe && (
-          <Link to={`/liste?profil=${member.profileId}`} className="rounded-lg px-2 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-100">
-            <Icon name="edit" className="mr-1" />Verwalten
-          </Link>
-        )}
-        <Link
-          to={member.isMe ? "/liste" : `/liste/${member.profileId}`}
-          className="rounded-lg px-2 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-50"
-        >
-          <Icon name="gift" className="mr-1" />{member.isMe ? "Meine Liste" : "Wunschliste"}
-        </Link>
-        {canManage && (
-          <div className="flex gap-1">
-            {!member.managed && (
+    <li className="px-4 py-3 sm:px-5">
+      <div className="flex items-start gap-3">
+        <Avatar name={member.displayName} />
+        <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
+          <div className="flex min-h-9 min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+            <Link to={member.isMe ? "/liste" : `/liste/${member.profileId}`} className="font-medium hover:underline">
+              {member.displayName}
+            </Link>
+            {member.isMe && <Badge>Du</Badge>}
+            {member.role === "admin" && <Badge>Admin</Badge>}
+            {member.managed && <Badge tone="warning">Kind</Badge>}
+          </div>
+          <div className="-ml-2.5 flex flex-wrap items-center gap-1 sm:ml-0">
+            <ButtonLink to={member.isMe ? "/liste" : `/liste/${member.profileId}`} variant="ghost" size="sm" icon="gift">
+              {member.isMe ? "Meine Liste" : "Wunschliste"}
+            </ButtonLink>
+            {member.managedByMe && (
+              <ButtonLink to={`/liste?profil=${member.profileId}`} variant="ghost" size="sm" icon="edit">
+                Verwalten
+              </ButtonLink>
+            )}
+            {canManage && !member.managed && (
               <Button
                 variant="ghost"
-                className="px-2! py-1.5! text-xs"
+                size="sm"
                 disabled={setRole.isPending}
                 onClick={() => setRole.mutate(member.role === "admin" ? "member" : "admin")}
               >
                 {member.role === "admin" ? "Admin entziehen" : "Zum Admin machen"}
               </Button>
             )}
-            <Button
-              variant="ghost"
-              className="px-2! py-1.5! text-xs text-brand-700!"
-              disabled={remove.isPending}
-              onClick={() => confirm(`${member.displayName} wirklich aus der Gruppe entfernen?`) && remove.mutate()}
-            >
-              Entfernen
-            </Button>
+            {canManage && (
+              <Button
+                variant="dangerGhost"
+                size="sm"
+                disabled={remove.isPending}
+                onClick={async () =>
+                  (await confirmDialog({
+                    title: "Aus der Gruppe entfernen?",
+                    message: `${member.displayName} sieht danach die Listen dieser Gruppe nicht mehr.`,
+                    confirmLabel: "Entfernen",
+                    danger: true,
+                  })) && remove.mutate()
+                }
+              >
+                Entfernen
+              </Button>
+            )}
           </div>
-        )}
+        </div>
       </div>
       {error && (
         <div className="mt-2">
@@ -237,31 +248,25 @@ function InvitesCard({ groupId }: { groupId: string }) {
 
   return (
     <Card>
-      <h2 className="font-semibold">Leute einladen</h2>
-      <p className="mt-1 text-sm text-stone-600">
-        Schicke einen Link (z. B. per WhatsApp) oder lade direkt per Mail ein. Wer noch kein Konto hat, kann sich über den Link
-        registrieren.
-      </p>
+      <SectionTitle
+        icon="mail"
+        hint="Schicke einen Link (z. B. per WhatsApp) oder lade direkt per Mail ein. Wer noch kein Konto hat, kann sich über den Link registrieren."
+      >
+        Leute einladen
+      </SectionTitle>
 
-      <div className="mt-4 space-y-4">
+      <div className="space-y-4">
         {error && <Alert>{error}</Alert>}
 
         <div className="flex flex-wrap items-end gap-2">
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium text-stone-700">Gültig für</span>
-            <select
-              value={days}
-              onChange={(e) => setDays(Number(e.target.value))}
-              className="rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base"
-            >
-              <option value={1}>1 Tag</option>
-              <option value={7}>7 Tage</option>
-              <option value={14}>14 Tage</option>
-              <option value={30}>30 Tage</option>
-            </select>
-          </label>
-          <Button onClick={() => create.mutate(false)} disabled={create.isPending}>
-            <Icon name="link" /> Einladungslink erstellen
+          <Select label="Gültig für" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+            <option value={1}>1 Tag</option>
+            <option value={7}>7 Tage</option>
+            <option value={14}>14 Tage</option>
+            <option value={30}>30 Tage</option>
+          </Select>
+          <Button icon="link" onClick={() => create.mutate(false)} disabled={create.isPending}>
+            Einladungslink erstellen
           </Button>
         </div>
 
@@ -276,8 +281,8 @@ function InvitesCard({ groupId }: { groupId: string }) {
           <div className="min-w-56 flex-1">
             <Field label="Oder per Mail einladen" type="email" placeholder="oma@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
-          <Button type="submit" variant="secondary" disabled={!email.trim() || create.isPending}>
-            <Icon name="mail" /> Einladen
+          <Button type="submit" variant="secondary" icon="mail" disabled={!email.trim() || create.isPending}>
+            Einladen
           </Button>
         </form>
         {mailSent && <Alert kind="success">Einladung an {mailSent} verschickt.</Alert>}
@@ -285,7 +290,7 @@ function InvitesCard({ groupId }: { groupId: string }) {
 
       {invites.data && invites.data.length > 0 && (
         <div className="mt-6">
-          <h3 className="mb-2 text-sm font-medium text-stone-700">Aktive Einladungen</h3>
+          <SubTitle>Aktive Einladungen</SubTitle>
           <ul className="space-y-2">
             {invites.data.map((inv) => (
               <InviteRow key={inv.id} invite={inv} highlight={inv.id === fresh} onRevoke={() => revoke.mutate(inv.id)} />
@@ -308,26 +313,33 @@ function InviteRow({ invite, highlight, onRevoke }: { invite: InviteDto; highlig
   }
 
   return (
-    <li className={`rounded-lg border p-3 text-sm ${highlight ? "border-emerald-300 bg-emerald-50" : "border-stone-200"}`}>
+    <li className={`rounded-xl border p-3 text-sm ${highlight ? "border-success-200 bg-success-50" : "border-stone-200"}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="min-w-0 flex-1 truncate font-medium">{invite.email ? <><Icon name="mail" className="mr-1.5" />{invite.email}</> : <><Icon name="link" className="mr-1.5" />Einladungslink</>}</span>
+        <span className="min-w-0 flex-1 basis-40 truncate font-medium">{invite.email ? <><Icon name="mail" className="mr-1.5" />{invite.email}</> : <><Icon name="link" className="mr-1.5" />Einladungslink</>}</span>
         {!invite.email && (
           <>
-            <Button variant="secondary" className="px-2.5! py-1.5! text-xs" onClick={copy}>
-              {copied ? <><Icon name="check" /> Kopiert</> : "Kopieren"}
+            <Button variant="secondary" size="sm" icon={copied ? "check" : undefined} onClick={copy}>
+              {copied ? "Kopiert" : "Kopieren"}
             </Button>
             {canShare && (
-              <Button
-                variant="secondary"
-                className="px-2.5! py-1.5! text-xs"
-                onClick={() => navigator.share({ title: `Einladung zu ${APP_NAME}`, url: invite.url }).catch(() => {})}
-              >
+              <Button variant="secondary" size="sm" onClick={() => navigator.share({ title: `Einladung zu ${APP_NAME}`, url: invite.url }).catch(() => {})}>
                 Teilen
               </Button>
             )}
           </>
         )}
-        <Button variant="ghost" className="px-2.5! py-1.5! text-xs text-brand-700!" onClick={() => confirm("Einladung zurückziehen?") && onRevoke()}>
+        <Button
+          variant="dangerGhost"
+          size="sm"
+          onClick={async () =>
+            (await confirmDialog({
+              title: "Einladung zurückziehen?",
+              message: "Der Link funktioniert danach nicht mehr.",
+              confirmLabel: "Zurückziehen",
+              danger: true,
+            })) && onRevoke()
+          }
+        >
           Zurückziehen
         </Button>
       </div>
@@ -364,17 +376,30 @@ function DangerZone({ group }: { group: GroupDetailDto }) {
       <div className="flex flex-wrap gap-2">
         <Button
           variant="secondary"
-          onClick={() => confirm(`Gruppe „${group.name}“ wirklich verlassen?`) && leave.mutate()}
+          icon="signOut"
+          onClick={async () =>
+            (await confirmDialog({
+              title: "Gruppe verlassen?",
+              message: `Du siehst die Listen in „${group.name}“ danach nicht mehr. Zurück geht es nur mit einer neuen Einladung.`,
+              confirmLabel: "Verlassen",
+              danger: true,
+            })) && leave.mutate()
+          }
           disabled={leave.isPending}
         >
           Gruppe verlassen
         </Button>
         {group.myRole === "admin" && (
           <Button
-            variant="ghost"
-            className="text-brand-700!"
-            onClick={() =>
-              confirm(`Gruppe „${group.name}“ für alle löschen? Die Wunschlisten der Mitglieder bleiben erhalten.`) && remove.mutate()
+            variant="danger"
+            icon="delete"
+            onClick={async () =>
+              (await confirmDialog({
+                title: "Gruppe für alle löschen?",
+                message: `„${group.name}“ wird für alle Mitglieder gelöscht. Die Wunschlisten der Mitglieder bleiben erhalten.`,
+                confirmLabel: "Gruppe löschen",
+                danger: true,
+              })) && remove.mutate()
             }
             disabled={remove.isPending}
           >
@@ -396,11 +421,11 @@ function AddChildCard({ group }: { group: GroupDetailDto }) {
   const missing = (me?.managedProfiles ?? []).filter((p) => !group.members.some((m) => m.profileId === p.id));
   if (missing.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-stone-300 px-4 py-3 text-sm">
+    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-stone-300 px-4 py-3 text-sm sm:px-5">
       <span className="text-stone-600">Deine Kinder aufnehmen:</span>
       {missing.map((p) => (
-        <Button key={p.id} variant="secondary" className="px-3! py-1.5! text-xs" disabled={add.isPending} onClick={() => add.mutate(p.id)}>
-          + <Icon name="child" /> {p.displayName}
+        <Button key={p.id} variant="secondary" size="sm" icon="add" disabled={add.isPending} onClick={() => add.mutate(p.id)}>
+          <Icon name="child" /> {p.displayName}
         </Button>
       ))}
     </div>
@@ -434,28 +459,38 @@ function HouseholdsCard({ group }: { group: GroupDetailDto }) {
 
   return (
     <Card>
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-semibold"><Icon name="household" className="mr-1.5" />Haushalte</h2>
-        {isAdmin && !editing && (
-          <Button variant="secondary" className="px-3! py-1.5! text-xs" onClick={() => setEditing({ name: "", ids: [] })}>
-            + Haushalt
-          </Button>
-        )}
-      </div>
-      <p className="mt-1 text-sm text-stone-600">Wer in einem Haushalt lebt (z. B. Paare), zieht sich beim Wichteln nicht gegenseitig.</p>
-      <ul className="mt-3 space-y-2">
+      <SectionTitle
+        icon="household"
+        hint="Wer in einem Haushalt lebt (z. B. Paare), zieht sich beim Wichteln nicht gegenseitig."
+        action={
+          isAdmin &&
+          !editing && (
+            <Button variant="secondary" size="sm" icon="add" onClick={() => setEditing({ name: "", ids: [] })}>
+              Haushalt
+            </Button>
+          )
+        }
+      >
+        Haushalte
+      </SectionTitle>
+      <ul className="space-y-2">
         {households.data?.map((h) => (
-          <li key={h.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-stone-200 px-3 py-2 text-sm">
-            <span className="font-medium">{h.name}:</span>
-            <span className="flex-1 text-stone-600">{h.members.map((m) => m.displayName).join(", ")}</span>
+          <li key={h.id} className="flex items-center gap-2 rounded-xl border border-stone-200 py-1.5 pr-1.5 pl-3 text-sm">
+            <span className="min-w-0 flex-1 py-1">
+              <span className="font-medium">{h.name}:</span> <span className="text-stone-600">{h.members.map((m) => m.displayName).join(", ")}</span>
+            </span>
             {isAdmin && (
-              <span className="flex gap-2 text-xs">
-                <button className="text-stone-600 hover:underline" onClick={() => setEditing({ id: h.id, name: h.name, ids: h.members.map((m) => m.profileId) })}>
-                  Bearbeiten
-                </button>
-                <button className="text-brand-700 hover:underline" onClick={() => confirm(`Haushalt „${h.name}“ löschen?`) && remove.mutate(h.id)}>
-                  Löschen
-                </button>
+              <span className="flex shrink-0">
+                <IconButton icon="edit" label="Bearbeiten" onClick={() => setEditing({ id: h.id, name: h.name, ids: h.members.map((m) => m.profileId) })} />
+                <IconButton
+                  icon="delete"
+                  label="Löschen"
+                  tone="danger"
+                  onClick={async () =>
+                    (await confirmDialog({ title: "Haushalt löschen?", message: `„${h.name}“ wird gelöscht.`, confirmLabel: "Löschen", danger: true })) &&
+                    remove.mutate(h.id)
+                  }
+                />
               </span>
             )}
           </li>
@@ -463,7 +498,7 @@ function HouseholdsCard({ group }: { group: GroupDetailDto }) {
       </ul>
       {editing && (
         <form
-          className="mt-3 space-y-3 rounded-lg bg-stone-50 p-3"
+          className="mt-3 space-y-3 rounded-xl bg-stone-50 p-3"
           onSubmit={(e) => {
             e.preventDefault();
             save.mutate(editing);
@@ -473,22 +508,20 @@ function HouseholdsCard({ group }: { group: GroupDetailDto }) {
           <Field label="Name" placeholder="z. B. Josia & Anna" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
           <div className="grid gap-1.5 sm:grid-cols-2">
             {group.members.map((m) => (
-              <label key={m.profileId} className={`flex items-center gap-2 text-sm ${inOther(m.profileId) ? "text-stone-400" : ""}`}>
-                <input
-                  type="checkbox"
-                  className="accent-brand-700"
-                  disabled={inOther(m.profileId)}
-                  checked={editing.ids.includes(m.profileId)}
-                  onChange={(e) =>
-                    setEditing({ ...editing, ids: e.target.checked ? [...editing.ids, m.profileId] : editing.ids.filter((id) => id !== m.profileId) })
-                  }
-                />
-                {m.displayName}
-              </label>
+              <Checkbox
+                key={m.profileId}
+                label={m.displayName}
+                className={inOther(m.profileId) ? "text-stone-400" : ""}
+                disabled={inOther(m.profileId)}
+                checked={editing.ids.includes(m.profileId)}
+                onChange={(e) =>
+                  setEditing({ ...editing, ids: e.target.checked ? [...editing.ids, m.profileId] : editing.ids.filter((id) => id !== m.profileId) })
+                }
+              />
             ))}
           </div>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
+            <Button variant="ghost" onClick={() => setEditing(null)}>
               Abbrechen
             </Button>
             <Button type="submit" disabled={save.isPending || editing.ids.length < 2 || !editing.name.trim()}>

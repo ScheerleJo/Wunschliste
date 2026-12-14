@@ -1,4 +1,5 @@
-import { Icon } from "./Icon.tsx";
+import { confirmDialog } from "./Dialog.tsx";
+import { Button } from "./ui.tsx";
 
 /**
  * Schalter "gekauft" für eine eigene Reservierung. Nur der Reservierende sieht ihn (und den Status),
@@ -15,21 +16,52 @@ export function PurchasedToggle({
 }) {
   const purchased = purchasedAt !== null;
   return (
-    <button
-      type="button"
+    <Button
+      variant="secondary"
+      size="sm"
+      icon={purchased ? "check" : "purchased"}
       aria-pressed={purchased}
       disabled={disabled}
       onClick={() => onChange(!purchased)}
       title={purchased ? "Klicken, um „gekauft“ zurückzunehmen" : "Nur du siehst diese Markierung"}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
-        purchased
-          ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-          : "border-stone-300 bg-white text-stone-800 hover:bg-stone-100"
-      }`}
+      className={purchased ? "border-success-200! bg-success-50! text-success-800! hover:bg-success-50!" : ""}
     >
-      <Icon name={purchased ? "check" : "purchased"} />
       {purchased ? `Gekauft am ${formatPurchaseDate(purchasedAt)}` : "Als gekauft markieren"}
-    </button>
+    </Button>
+  );
+}
+
+/**
+ * Einheitliche Aktionen einer eigenen Reservierung (fremde Liste, „Reserviert“, Gast-Link):
+ * „Aufheben“ als leise Nebenaktion links, „Als gekauft markieren“ rechts.
+ */
+export function ReservationActions({
+  purchasedAt,
+  onPurchased,
+  onRelease,
+  busy,
+  deleted,
+}: {
+  purchasedAt: string | null;
+  onPurchased: (purchased: boolean) => void;
+  onRelease: () => void;
+  busy?: boolean;
+  /** Wunsch wurde gelöscht: nur noch „Entfernen“ */
+  deleted?: boolean;
+}) {
+  return (
+    <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={busy}
+        title={deleted ? undefined : "Reservierung aufheben"}
+        onClick={async () => (deleted || (await confirmRelease(purchasedAt))) && onRelease()}
+      >
+        {deleted ? "Entfernen" : "Aufheben"}
+      </Button>
+      {!deleted && <PurchasedToggle purchasedAt={purchasedAt} onChange={onPurchased} disabled={busy} />}
+    </div>
   );
 }
 
@@ -37,11 +69,14 @@ const formatPurchaseDate = (iso: string) => new Date(iso).toLocaleDateString("de
 
 /** Rückfrage beim Aufheben einer Reservierung; bei bereits gekauften Geschenken mit deutlicher Warnung */
 export function confirmRelease(purchasedAt: string | null) {
-  return confirm(
-    purchasedAt
-      ? "Achtung: Du hast dieses Geschenk schon als gekauft markiert.\n\nReservierung trotzdem aufheben? Die Markierung „gekauft“ wird dabei zurückgesetzt, und andere können den Wunsch wieder reservieren."
-      : "Reservierung wirklich aufheben? Dann können andere den Wunsch wieder reservieren.",
-  );
+  return confirmDialog({
+    title: "Reservierung aufheben?",
+    message: purchasedAt
+      ? "Achtung: Du hast dieses Geschenk schon als gekauft markiert. Die Markierung „gekauft“ wird dabei zurückgesetzt, und andere können den Wunsch wieder reservieren."
+      : "Dann können andere den Wunsch wieder reservieren.",
+    confirmLabel: "Aufheben",
+    danger: !!purchasedAt,
+  });
 }
 
 /** Zusatz für Hinweise (geändert, archiviert, gelöscht), wenn das Geschenk schon gekauft ist */

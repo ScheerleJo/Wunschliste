@@ -12,7 +12,7 @@ export function LinkChips({ links }: { links: WishLinkDto[] }) {
           href={l.url}
           target="_blank"
           rel="noopener noreferrer nofollow"
-          className="inline-flex max-w-full items-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 py-1 text-xs text-stone-700 hover:border-brand-500 hover:text-brand-700"
+          className="inline-flex max-w-full items-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 py-1 text-xs text-stone-700 hover:border-stone-400 hover:text-stone-900"
         >
           <Icon name="link" className="shrink-0" /> <span className="truncate">{l.label || linkHost(l.url)}</span>
         </a>

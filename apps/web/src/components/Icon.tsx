@@ -49,6 +49,8 @@ import {
   faKey as fasKey,
   faLink as fasLink,
   faLock as fasLock,
+  faPlus as fasPlus,
+  faEllipsis as fasEllipsis,
   faRightFromBracket as fasRightFromBracket,
   faRotateLeft as fasRotateLeft,
   faShareNodes as fasShareNodes,
@@ -59,6 +61,10 @@ import {
 import { faBell as farBell, faFaceSmile as farFaceSmile } from "@fortawesome/pro-regular-svg-icons";
 
 const icons = {
+  /** Hinzufügen, Neu anlegen */
+  add: fasPlus,
+  /** Weitere Aktionen */
+  more: fasEllipsis,
   /** Wunschliste, Geschenk, freies Schenken */
   gift: fadGift,
   /** weiter / öffnen */

@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { HANDOVER_HEADER, INVITE_HEADER, signUpSchema } from "@wunschliste/shared";
-import { Alert, Button, Field } from "./ui.tsx";
+import { Alert, Button, Checkbox, Field } from "./ui.tsx";
 import { authClient, authErrorMessage } from "../lib/auth-client.ts";
 
 interface Props {
@@ -82,16 +82,13 @@ export function RegisterForm({ inviteToken, handoverToken, callbackURL = "/", fi
         onChange={set("password")}
         error={errors.password}
       />
-      <label className="flex items-start gap-2 text-sm text-stone-700">
-        <input type="checkbox" className="mt-0.5 accent-brand-700" checked={lowWishes} onChange={(e) => setLowWishes(e.target.checked)} />
-        <span>
-          Gib mir Bescheid, wenn auf meiner Wunschliste nur noch wenige Wünsche frei sind
-          <span className="block text-stone-500">
-            Dann weißt du, wann es Zeit für neue Ideen ist. Dadurch erfährst du allerdings, dass schon etwas reserviert wurde
-            (aber nie was oder von wem). Lässt sich jederzeit im Konto ändern.
-          </span>
-        </span>
-      </label>
+      <Checkbox
+        className="text-sm text-stone-700"
+        checked={lowWishes}
+        onChange={(e) => setLowWishes(e.target.checked)}
+        label="Gib mir Bescheid, wenn auf meiner Wunschliste nur noch wenige Wünsche frei sind"
+        hint="Dann weißt du, wann es Zeit für neue Ideen ist. Dadurch erfährst du allerdings, dass schon etwas reserviert wurde (aber nie was oder von wem). Lässt sich jederzeit im Konto ändern."
+      />
       <Button type="submit" disabled={busy} className="w-full">
         {submitLabel}
       </Button>

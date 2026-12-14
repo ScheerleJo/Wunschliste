@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, Badge, Button, Card, Field, Spinner } from "../components/ui.tsx";
+import { Alert, Badge, Button, ButtonLink, Card, EmptyState, Field, PageHeader, SectionTitle, Select, Spinner, TextButton } from "../components/ui.tsx";
+import { confirmDialog } from "../components/Dialog.tsx";
 import { childrenApi, groupsApi } from "../lib/api.ts";
-import { Icon } from "../components/Icon.tsx";
 import { BirthdayEditor } from "../components/BirthdayEditor.tsx";
 import type { BirthdayDto } from "@wunschliste/shared";
 import { isFirstLoad, isGone } from "../lib/query.ts";
@@ -36,22 +36,23 @@ export function ChildSettingsPage() {
   if (isFirstLoad(child)) return <Spinner />;
   if (isGone(child) || !child.data) {
     return (
-      <Card>
-        <p>Dieses Kinderprofil gibt es nicht (mehr) oder du verwaltest es nicht.</p>
-        <Link to="/liste" className="mt-2 inline-block text-sm text-brand-700 hover:underline">
-          <Icon name="back" className="mr-1" />Zur Wunschliste
-        </Link>
-      </Card>
+      <EmptyState
+        title="Kinderprofil nicht gefunden"
+        action={
+          <ButtonLink to="/liste" icon="back">
+            Zur Wunschliste
+          </ButtonLink>
+        }
+      >
+        Dieses Kinderprofil gibt es nicht (mehr) oder du verwaltest es nicht.
+      </EmptyState>
     );
   }
   const c = child.data;
 
   return (
     <div className="space-y-4">
-      <Link to={`/liste?profil=${c.id}`} className="text-sm text-stone-500 hover:underline">
-        <Icon name="back" className="mr-1" />Wunschliste von {c.displayName}
-      </Link>
-      <h1 className="text-2xl font-semibold">Kinderprofil: {c.displayName}</h1>
+      <PageHeader back={{ to: `/liste?profil=${c.id}`, label: `Wunschliste von ${c.displayName}` }} icon="child" title={`Kinderprofil: ${c.displayName}`} />
       {params.get("neu") && c.groups.length === 0 && (
         <Alert kind="success">
           Profil angelegt! Nimm {c.displayName} jetzt in eine Gruppe auf, damit die Familie die Wunschliste sieht.
@@ -67,10 +68,17 @@ export function ChildSettingsPage() {
 
       <div className="pt-2">
         <Button
-          variant="ghost"
-          className="text-brand-700!"
+          variant="danger"
+          icon="delete"
           disabled={remove.isPending}
-          onClick={() => confirm(`Kinderprofil „${c.displayName}“ mit der ganzen Wunschliste löschen?`) && remove.mutate()}
+          onClick={async () =>
+            (await confirmDialog({
+              title: "Kinderprofil löschen?",
+              message: `„${c.displayName}“ wird mit der ganzen Wunschliste gelöscht. Das lässt sich nicht rückgängig machen.`,
+              confirmLabel: "Löschen",
+              danger: true,
+            })) && remove.mutate()
+          }
         >
           Kinderprofil löschen
         </Button>
@@ -86,6 +94,7 @@ function NameCard({ id, name, onSaved, onError }: CardProps & { name: string; on
   const save = useMutation({ mutationFn: () => childrenApi.rename(id, value.trim()), onSuccess: onSaved, onError });
   return (
     <Card>
+      <SectionTitle icon="account">Name</SectionTitle>
       <form
         className="flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
@@ -94,7 +103,7 @@ function NameCard({ id, name, onSaved, onError }: CardProps & { name: string; on
         }}
       >
         <div className="min-w-48 flex-1">
-          <Field label="Name" value={value} onChange={(e) => setValue(e.target.value)} />
+          <Field aria-label="Name" value={value} onChange={(e) => setValue(e.target.value)} />
         </div>
         <Button type="submit" variant="secondary" disabled={value.trim() === name || !value.trim()}>
           Speichern
@@ -108,14 +117,12 @@ function BirthdayCard({ id, name, birthday, onSaved }: { id: string; name: strin
   const save = useMutation({ mutationFn: (b: BirthdayDto | null) => childrenApi.setBirthday(id, name, b) });
   return (
     <Card>
-      <h2 className="mb-1 flex items-center gap-2 font-semibold">
-        <Icon name="birthday" className="text-brand-700" />
+      <SectionTitle
+        icon="birthday"
+        hint={`Die Gruppen sehen den Geburtstag auf der Liste und bekommen kurz vorher einen Hinweis. Du wirst ein paar Wochen vorher erinnert, die Liste von ${name} zu füllen.`}
+      >
         Geburtstag
-      </h2>
-      <p className="mb-3 text-sm text-stone-600">
-        Die Gruppen sehen den Geburtstag auf der Liste und bekommen kurz vorher einen Hinweis. Du wirst ein paar Wochen vorher
-        erinnert, die Liste von {name} zu füllen.
-      </p>
+      </SectionTitle>
       <BirthdayEditor
         value={birthday}
         pending={save.isPending}
@@ -135,39 +142,44 @@ function GroupsCard({ id, name, groups, onChange, onError }: CardProps & { name:
 
   return (
     <Card>
-      <h2 className="font-semibold">Gruppen</h2>
-      <p className="mt-1 text-sm text-stone-600">In diesen Gruppen ist die Wunschliste von {name} sichtbar.</p>
-      <ul className="mt-3 space-y-2">
+      <SectionTitle icon="groups" hint={`In diesen Gruppen ist die Wunschliste von ${name} sichtbar.`}>
+        Gruppen
+      </SectionTitle>
+      <ul className="space-y-2">
         {groups.length === 0 && <li className="text-sm text-stone-500">Noch in keiner Gruppe.</li>}
         {groups.map((g) => (
-          <li key={g.id} className="flex items-center justify-between rounded-lg border border-stone-200 px-3 py-2 text-sm">
+          <li key={g.id} className="flex items-center justify-between gap-2 rounded-xl border border-stone-200 py-1.5 pr-1.5 pl-3 text-sm">
             <Link to={`/gruppen/${g.id}`} className="font-medium hover:underline">
               {g.name}
             </Link>
-            <button
-              className="text-xs font-medium text-brand-700 hover:underline"
-              onClick={() => confirm(`${name} aus „${g.name}“ entfernen?`) && remove.mutate(g.id)}
+            <Button
+              variant="dangerGhost"
+              size="sm"
+              onClick={async () =>
+                (await confirmDialog({
+                  title: "Aus der Gruppe entfernen?",
+                  message: `Die Liste von ${name} ist danach in „${g.name}“ nicht mehr sichtbar.`,
+                  confirmLabel: "Entfernen",
+                  danger: true,
+                })) && remove.mutate(g.id)
+              }
             >
               Entfernen
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
       {available.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <select
-            value={selected}
-            onChange={(e) => setSelected(e.target.value)}
-            className="min-w-48 flex-1 rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base"
-          >
+        <div className="mt-3 flex gap-2">
+          <Select wrapperClassName="flex-1" aria-label="Gruppe" value={selected} onChange={(e) => setSelected(e.target.value)}>
             <option value="">Gruppe wählen …</option>
             {available.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}
               </option>
             ))}
-          </select>
-          <Button onClick={() => selected && add.mutate(selected)} disabled={!selected || add.isPending}>
+          </Select>
+          <Button variant="secondary" icon="add" onClick={() => selected && add.mutate(selected)} disabled={!selected || add.isPending}>
             Aufnehmen
           </Button>
         </div>
@@ -205,40 +217,45 @@ function GuardiansCard({
 
   return (
     <Card>
-      <h2 className="font-semibold">Wer verwaltet die Liste?</h2>
-      <p className="mt-1 text-sm text-stone-600">Diese Personen können Wünsche anlegen, bearbeiten und sehen, was reserviert ist.</p>
-      <ul className="mt-3 space-y-2">
+      <SectionTitle icon="settings" hint="Diese Personen können Wünsche anlegen, bearbeiten und sehen, was reserviert ist.">
+        Wer verwaltet die Liste?
+      </SectionTitle>
+      <ul className="space-y-2">
         {guardians.map((g) => (
-          <li key={g.userId} className="flex items-center justify-between rounded-lg border border-stone-200 px-3 py-2 text-sm">
+          <li key={g.userId} className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-stone-200 py-1.5 pr-1.5 pl-3 text-sm">
             <span className="flex items-center gap-2 font-medium">
               {g.name} {g.isMe && <Badge>Du</Badge>}
             </span>
             {guardians.length > 1 && (
-              <button
-                className="text-xs font-medium text-brand-700 hover:underline"
-                onClick={() => confirm(g.isMe ? "Willst du die Verwaltung wirklich abgeben?" : `${g.name} als Verwalter entfernen?`) && remove.mutate(g.userId)}
+              <Button
+                variant="dangerGhost"
+                size="sm"
+                onClick={async () =>
+                  (await confirmDialog({
+                    title: g.isMe ? "Verwaltung abgeben?" : "Verwalter entfernen?",
+                    message: g.isMe ? "Du kannst die Liste danach nicht mehr bearbeiten." : `${g.name} kann die Liste danach nicht mehr bearbeiten.`,
+                    confirmLabel: g.isMe ? "Abgeben" : "Entfernen",
+                    danger: true,
+                  })) && remove.mutate(g.userId)
+                }
               >
                 {g.isMe ? "Abgeben" : "Entfernen"}
-              </button>
+              </Button>
             )}
           </li>
         ))}
       </ul>
       {candidates.data && candidates.data.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <select
-            value={selected}
-            onChange={(e) => setSelected(e.target.value)}
-            className="min-w-48 flex-1 rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base"
-          >
-            <option value="">Person aus deinen Gruppen …</option>
+        <div className="mt-3 flex gap-2">
+          <Select wrapperClassName="flex-1" aria-label="Person" value={selected} onChange={(e) => setSelected(e.target.value)}>
+            <option value="">Person wählen …</option>
             {candidates.data.map((p) => (
               <option key={p.userId} value={p.userId}>
                 {p.name}
               </option>
             ))}
-          </select>
-          <Button onClick={() => selected && add.mutate(selected)} disabled={!selected || add.isPending}>
+          </Select>
+          <Button variant="secondary" icon="add" onClick={() => selected && add.mutate(selected)} disabled={!selected || add.isPending}>
             Hinzufügen
           </Button>
         </div>
@@ -258,35 +275,45 @@ function HandoverCard({
   const start = useMutation({ mutationFn: () => childrenApi.startHandover(id, email.trim()), onSuccess: () => { setEmail(""); return onChange(); }, onError });
   const cancel = useMutation({ mutationFn: () => childrenApi.cancelHandover(id), onSuccess: onChange, onError });
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    if (email.trim() && confirm(`Übergabelink an ${email.trim()} schicken? Sobald ${name} die Liste übernimmt, kannst du sie nicht mehr verwalten.`)) {
+    if (
+      email.trim() &&
+      (await confirmDialog({
+        title: "Übergabelink schicken?",
+        message: `Der Link geht an ${email.trim()}. Sobald ${name} die Liste übernimmt, kannst du sie nicht mehr verwalten.`,
+        confirmLabel: "Schicken",
+      }))
+    ) {
       start.mutate();
     }
   }
 
   return (
     <Card>
-      <h2 className="font-semibold">An {name} übergeben</h2>
-      <p className="mt-1 text-sm text-stone-600">
-        Ist {name} alt genug für ein eigenes Konto? Dann schick einen Übergabelink. Wünsche, Bilder und Gruppen bleiben erhalten. Danach
-        verwaltet {name} die Liste selbst und sieht, wie alle Wünschenden, keine Reservierungen.
-      </p>
+      <SectionTitle
+        icon="forward"
+        hint={`Ist ${name} alt genug für ein eigenes Konto? Dann schick einen Übergabelink. Wünsche, Bilder und Gruppen bleiben erhalten. Danach verwaltet ${name} die Liste selbst und sieht, wie alle Wünschenden, keine Reservierungen.`}
+      >
+        An {name} übergeben
+      </SectionTitle>
       {pending ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          <span className="flex-1">
-            <Icon name="mail" className="mr-1" />Übergabelink an <b>{pending.email}</b> verschickt, gültig bis {new Date(pending.expiresAt).toLocaleDateString("de-DE")}.
-          </span>
-          <button className="font-medium underline" onClick={() => cancel.mutate()}>
-            Zurückziehen
-          </button>
-        </div>
+        <Alert kind="warning" icon="mail">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <span>
+              Übergabelink an <b>{pending.email}</b> verschickt, gültig bis {new Date(pending.expiresAt).toLocaleDateString("de-DE")}.
+            </span>
+            <TextButton className="text-inherit! underline" onClick={() => cancel.mutate()}>
+              Zurückziehen
+            </TextButton>
+          </div>
+        </Alert>
       ) : (
-        <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-2">
+        <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
           <div className="min-w-56 flex-1">
             <Field label={`E-Mail-Adresse von ${name}`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
-          <Button type="submit" variant="secondary" disabled={!email.trim() || start.isPending}>
+          <Button type="submit" variant="secondary" icon="mail" disabled={!email.trim() || start.isPending}>
             Übergabelink schicken
           </Button>
         </form>

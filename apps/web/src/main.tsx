@@ -9,6 +9,7 @@ import "./index.css";
 // Font-Awesome-CSS kommt oben aus dem Paket (mitgebaut), nicht zur Laufzeit eingefügt
 faConfig.autoAddCss = false;
 import { AppLayout } from "./components/AppLayout.tsx";
+import { DialogHost } from "./components/Dialog.tsx";
 import { HomePage } from "./pages/HomePage.tsx";
 import { StartPage } from "./pages/StartPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
@@ -95,6 +96,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
+      <DialogHost />
     </QueryClientProvider>
   </StrictMode>,
 );

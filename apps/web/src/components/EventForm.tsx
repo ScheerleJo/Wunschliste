@@ -2,7 +2,8 @@ import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { eventInputSchema, formatPrice, parsePriceToCents, type EventDetailDto, type EventInput } from "@wunschliste/shared";
 import { groupsApi } from "../lib/api.ts";
-import { Alert, Button, Field, TextArea } from "./ui.tsx";
+import { Alert, Button, Field, Segmented, Select, TextArea } from "./ui.tsx";
+import { DialogFooter } from "./Dialog.tsx";
 import { Icon } from "./Icon.tsx";
 
 const toInput = (cents: number | null | undefined) => (cents == null ? "" : formatPrice(cents).replace(/\s?€/, ""));
@@ -69,22 +70,14 @@ export function EventForm({
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
-      {error && <Alert>{error}</Alert>}
       {!initial && (
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium text-stone-700">Gruppe</span>
-          <select
-            value={groupId || groups.data?.[0]?.id || ""}
-            onChange={(e) => setGroupId(e.target.value)}
-            className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base"
-          >
-            {groups.data?.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select label="Gruppe" value={groupId || groups.data?.[0]?.id || ""} onChange={(e) => setGroupId(e.target.value)}>
+          {groups.data?.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.name}
+            </option>
+          ))}
+        </Select>
       )}
       <Field label="Name" placeholder="z. B. Wichteln Weihnachten 2026" value={name} onChange={(e) => setName(e.target.value)} />
       <div className="grid grid-cols-2 gap-3">
@@ -132,16 +125,17 @@ export function EventForm({
             ? "Jede Person beschenkt eine ausgeloste andere. Die Auslosung startest du danach auf der Event-Seite."
             : "Ohne Auslosung: Jede(r) schenkt, wem er oder sie möchte, z. B. an Weihnachten, zum Geburtstag oder zur Hochzeit. Das kannst du später noch ändern."}
         </p>
-        {discardsDraw && <p className="mt-1.5 text-sm text-amber-700"><Icon name="warning" className="mr-1" />Die bisherige Auslosung wird dabei verworfen.</p>}
+        {discardsDraw && <p className="mt-1.5 text-sm text-warning-700"><Icon name="warning" className="mr-1" />Die bisherige Auslosung wird dabei verworfen.</p>}
       </fieldset>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onCancel}>
+      {error && <Alert>{error}</Alert>}
+      <DialogFooter>
+        <Button variant="ghost" onClick={onCancel}>
           Abbrechen
         </Button>
         <Button type="submit" disabled={busy}>
           {initial ? "Speichern" : "Event anlegen"}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }
@@ -156,25 +150,15 @@ export function WichtelChoice({
   onChange: (type: EventInput["type"]) => void;
   disabled?: boolean;
 }) {
-  const options = [
-    ["standard", "gift", "Nein, frei schenken"],
-    ["secret_santa", "secretSanta", "Ja, wir wichteln"],
-  ] as const;
   return (
-    <div className="grid grid-cols-2 gap-1 rounded-lg bg-stone-100 p-1 text-sm">
-      {options.map(([v, icon, label]) => (
-        <button
-          key={v}
-          type="button"
-          disabled={disabled}
-          aria-pressed={value === v}
-          onClick={() => onChange(v)}
-          className={`rounded-md px-2 py-2 font-medium transition ${value === v ? "bg-white text-brand-700 shadow-sm" : "text-stone-600 hover:text-stone-900"}`}
-        >
-          <Icon name={icon} className="mr-1.5" />
-          {label}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      options={[
+        { value: "standard", icon: "gift", label: "Nein, frei schenken" },
+        { value: "secret_santa", icon: "secretSanta", label: "Ja, wir wichteln" },
+      ]}
+    />
   );
 }

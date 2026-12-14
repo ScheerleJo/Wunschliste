@@ -6,7 +6,8 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { useSearchParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { APP_NAME, type AdminGroupDto, type AdminUserDto } from "@wunschliste/shared";
-import { Alert, Badge, Button, Card, Field, Spinner } from "../components/ui.tsx";
+import { Alert, Badge, Button, Card, Field, Select, Spinner } from "../components/ui.tsx";
+import { confirmDialog, promptDialog } from "../components/Dialog.tsx";
 import { adminApi, ApiError } from "../lib/api.ts";
 import { Icon } from "../components/Icon.tsx";
 import { isFirstLoad } from "../lib/query.ts";
@@ -137,7 +138,7 @@ function AdminShell({ email }: { email: string }) {
         </nav>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
-        <p className="mb-4 rounded-lg bg-stone-100 px-3 py-2 text-xs text-stone-600">
+        <p className="mb-4 rounded-xl bg-stone-100 px-3 py-2 text-xs text-stone-600">
           <Icon name="secret" className="mr-1" />Reservierungen und Wichtel-Zuordnungen werden hier bewusst nicht angezeigt, damit die Überraschung auch für dich bleibt.
         </p>
         {tab === "uebersicht" && <Overview />}
@@ -158,7 +159,7 @@ function useAdminAction() {
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const run = async (fn: () => Promise<unknown>, confirmText?: string) => {
-    if (confirmText && !confirm(confirmText)) return;
+    if (confirmText && !(await confirmDialog({ title: "Bitte bestätigen", message: confirmText, confirmLabel: "Ja, weiter", danger: true }))) return;
     setError(null);
     try {
       await fn();
@@ -180,8 +181,6 @@ function Section({ title, children, error }: { title: string; children: ReactNod
   );
 }
 
-const small = "px-2! py-1! text-xs";
-
 // ---- Übersicht ----
 
 function Overview() {
@@ -201,14 +200,14 @@ function Overview() {
     <Section title="Übersicht">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {tiles.map(([label, value, hint]) => (
-          <Card key={label} className="p-4!">
+          <Card key={label}>
             <p className="text-sm text-stone-500">{label}</p>
             <p className="text-2xl font-semibold">{value}</p>
-            {hint && <p className="text-xs text-amber-700">{hint}</p>}
+            {hint && <p className="text-xs text-warning-700">{hint}</p>}
           </Card>
         ))}
       </div>
-      <Card className="p-4! text-sm">
+      <Card className="text-sm">
         <p className="font-medium"><Icon name="mail" className="mr-1.5" />Mailversand</p>
         <p className="mt-1 text-stone-600">
           {s.mail.configured ? (
@@ -234,12 +233,9 @@ function Users() {
   const shown = users.data.filter((u) => `${u.name} ${u.email}`.toLowerCase().includes(filter.toLowerCase()));
   return (
     <Section title={`Benutzer (${users.data.length})`} error={error}>
-      <input
-        placeholder="Suchen …"
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
-        className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 sm:w-72"
-      />
+      <div className="sm:w-72">
+        <Field placeholder="Suchen …" aria-label="Suchen" type="search" value={filter} onChange={(e) => setFilter(e.target.value)} />
+      </div>
       <ul className="space-y-2">
         {shown.map((u) => (
           <UserRow key={u.id} u={u} run={run} />
@@ -254,7 +250,7 @@ function UserRow({ u, run }: { u: AdminUserDto; run: ReturnType<typeof useAdminA
   const [name, setName] = useState(u.name);
   const [email, setEmail] = useState(u.email);
   return (
-    <Card className="p-4!">
+    <Card>
       {editing ? (
         <form
           className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]"
@@ -267,7 +263,7 @@ function UserRow({ u, run }: { u: AdminUserDto; run: ReturnType<typeof useAdminA
           <Field label="E-Mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           <div className="flex items-end gap-1">
             <Button type="submit">Speichern</Button>
-            <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
+            <Button variant="ghost" onClick={() => setEditing(false)}>
               Abbrechen
             </Button>
           </div>
@@ -276,7 +272,7 @@ function UserRow({ u, run }: { u: AdminUserDto; run: ReturnType<typeof useAdminA
         <div className="flex flex-wrap items-start gap-2">
           <div className="min-w-0 flex-1">
             <p className="font-semibold">
-              {u.name} {!u.emailVerified && <Badge tone="amber">unbestätigt</Badge>}
+              {u.name} {!u.emailVerified && <Badge tone="warning">unbestätigt</Badge>}
             </p>
             <p className="text-sm text-stone-600">{u.email}</p>
             <p className="mt-1 text-xs text-stone-500">
@@ -286,30 +282,37 @@ function UserRow({ u, run }: { u: AdminUserDto; run: ReturnType<typeof useAdminA
             </p>
           </div>
           <div className="flex flex-wrap gap-1">
-            <Button variant="secondary" className={small} onClick={() => setEditing(true)}>
+            <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
               Bearbeiten
             </Button>
             {!u.emailVerified && (
-              <Button variant="secondary" className={small} onClick={() => run(() => adminApi.updateUser(u.id, { emailVerified: true }))}>
+              <Button variant="secondary" size="sm" onClick={() => run(() => adminApi.updateUser(u.id, { emailVerified: true }))}>
                 Als bestätigt markieren
               </Button>
             )}
             <Button
               variant="secondary"
-              className={small}
-              onClick={() => {
-                const pw = prompt(`Neues Passwort für ${u.name} (mind. 8 Zeichen). Alle Sitzungen werden beendet.`);
+              size="sm"
+              onClick={async () => {
+                const pw = await promptDialog({
+                  title: `Neues Passwort für ${u.name}`,
+                  message: "Alle Sitzungen werden beendet.",
+                  label: "Passwort (mind. 8 Zeichen)",
+                  type: "password",
+                  minLength: 8,
+                  confirmLabel: "Passwort setzen",
+                });
                 if (pw) void run(() => adminApi.setPassword(u.id, pw));
               }}
             >
               Passwort setzen
             </Button>
-            <Button variant="ghost" className={small} onClick={() => run(() => adminApi.logoutUser(u.id), `${u.name} überall abmelden?`)}>
+            <Button variant="ghost" size="sm" onClick={() => run(() => adminApi.logoutUser(u.id), `${u.name} überall abmelden?`)}>
               Abmelden
             </Button>
             <Button
-              variant="ghost"
-              className={`${small} text-brand-700!`}
+              variant="dangerGhost"
+              size="sm"
               onClick={() =>
                 run(
                   () => adminApi.deleteUser(u.id),
@@ -354,11 +357,11 @@ function GroupCard({ g, people, run }: { g: AdminGroupDto; people: { profileId: 
   const noAdmin = !g.members.some((m) => m.role === "admin");
   const candidates = people.filter((p) => !g.members.some((m) => m.profileId === p.profileId));
   return (
-    <Card className="p-4!">
+    <Card>
       <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="font-semibold">
-            {g.name} {noAdmin && <Badge tone="amber">kein Admin</Badge>}
+            {g.name} {noAdmin && <Badge tone="warning">kein Admin</Badge>}
           </p>
           <p className="text-xs text-stone-500">
             seit {fmt(g.createdAt)} · {g.members.length} Mitglieder · {g.eventCount} Events
@@ -366,17 +369,17 @@ function GroupCard({ g, people, run }: { g: AdminGroupDto; people: { profileId: 
         </div>
         <Button
           variant="secondary"
-          className={small}
-          onClick={() => {
-            const name = prompt("Neuer Name der Gruppe:", g.name);
+          size="sm"
+          onClick={async () => {
+            const name = await promptDialog({ title: "Gruppe umbenennen", label: "Neuer Name", defaultValue: g.name, confirmLabel: "Speichern" });
             if (name?.trim()) void run(() => adminApi.updateGroup(g.id, name.trim(), g.description));
           }}
         >
           Umbenennen
         </Button>
         <Button
-          variant="ghost"
-          className={`${small} text-brand-700!`}
+          variant="dangerGhost"
+          size="sm"
           onClick={() => run(() => adminApi.deleteGroup(g.id), `Gruppe „${g.name}“ für alle löschen? Wunschlisten bleiben erhalten.`)}
         >
           Löschen
@@ -386,38 +389,36 @@ function GroupCard({ g, people, run }: { g: AdminGroupDto; people: { profileId: 
         {g.members.map((m) => (
           <li key={m.profileId} className="flex flex-wrap items-center gap-2 py-1.5">
             <span className="flex-1">
-              {m.displayName} {m.role === "admin" && <Badge tone="brand">Admin</Badge>} {m.managed && <Badge tone="amber">Kind</Badge>}
+              {m.displayName} {m.role === "admin" && <Badge>Admin</Badge>} {m.managed && <Badge tone="warning">Kind</Badge>}
             </span>
             {!m.managed && (
-              <button
-                className="text-xs text-stone-600 hover:underline"
-                onClick={() => run(() => adminApi.setMember(g.id, m.profileId, m.role === "admin" ? "member" : "admin"))}
-              >
+              <Button variant="ghost" size="sm" onClick={() => run(() => adminApi.setMember(g.id, m.profileId, m.role === "admin" ? "member" : "admin"))}>
                 {m.role === "admin" ? "Admin entziehen" : "Zum Admin machen"}
-              </button>
+              </Button>
             )}
-            <button
-              className="text-xs text-brand-700 hover:underline"
+            <Button
+              variant="dangerGhost"
+              size="sm"
               onClick={() => run(() => adminApi.removeMember(g.id, m.profileId), `${m.displayName} aus „${g.name}“ entfernen?`)}
             >
               Entfernen
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
       {candidates.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          <select value={add} onChange={(e) => setAdd(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm">
+        <div className="mt-2 flex gap-2">
+          <Select wrapperClassName="flex-1" aria-label="Person hinzufügen" value={add} onChange={(e) => setAdd(e.target.value)}>
             <option value="">Person hinzufügen …</option>
             {candidates.map((p) => (
               <option key={p.profileId} value={p.profileId}>
                 {p.label}
               </option>
             ))}
-          </select>
+          </Select>
           <Button
             variant="secondary"
-            className={small}
+            icon="add"
             disabled={!add}
             onClick={() => {
               void run(() => adminApi.setMember(g.id, add, "member"));
@@ -445,11 +446,11 @@ function Children() {
       {children.data.length === 0 && <p className="text-sm text-stone-500">Keine Kinderprofile.</p>}
       <ul className="space-y-2">
         {children.data.map((k) => (
-          <Card key={k.id} className="p-4!">
+          <Card key={k.id}>
             <div className="flex flex-wrap items-start gap-2">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">
-                  {k.displayName} {k.guardians.length === 0 && <Badge tone="amber">ohne Verwalter</Badge>}
+                  {k.displayName} {k.guardians.length === 0 && <Badge tone="warning">ohne Verwalter</Badge>}
                 </p>
                 <p className="text-xs text-stone-500">
                   {k.wishCount} Wünsche · Gruppen: {k.groups.map((g) => g.name).join(", ") || "keine"}
@@ -457,8 +458,8 @@ function Children() {
                 </p>
               </div>
               <Button
-                variant="ghost"
-                className={`${small} text-brand-700!`}
+                variant="dangerGhost"
+                size="sm"
                 onClick={() => run(() => adminApi.deleteChild(k.id), `Kinderprofil „${k.displayName}“ mit Wunschliste löschen?`)}
               >
                 Löschen
@@ -469,19 +470,19 @@ function Children() {
               {k.guardians.map((g) => (
                 <span key={g.userId} className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2 py-0.5">
                   {g.name}
-                  <button aria-label={`${g.name} entfernen`} className="text-stone-400 hover:text-brand-700" onClick={() => run(() => adminApi.removeGuardian(k.id, g.userId))}>
+                  <button aria-label={`${g.name} entfernen`} className="text-stone-400 hover:text-danger-700" onClick={() => run(() => adminApi.removeGuardian(k.id, g.userId))}>
                     <Icon name="close" />
                   </button>
                 </span>
               ))}
-              <select
+              <Select
+                aria-label="Verwalter hinzufügen"
                 value={adding[k.id] ?? ""}
                 onChange={(e) => {
                   const userId = e.target.value;
                   setAdding({ ...adding, [k.id]: "" });
                   if (userId) void run(() => adminApi.addGuardian(k.id, userId));
                 }}
-                className="rounded-lg border border-stone-300 bg-white px-2 py-1 text-sm"
               >
                 <option value="">+ Verwalter …</option>
                 {(users.data ?? [])
@@ -491,7 +492,7 @@ function Children() {
                       {u.name}
                     </option>
                   ))}
-              </select>
+              </Select>
             </div>
           </Card>
         ))}
@@ -510,7 +511,7 @@ function Events() {
     <Section title={`Events (${events.data.length})`} error={error}>
       <ul className="space-y-2">
         {events.data.map((e) => (
-          <Card key={e.id} className="flex flex-wrap items-center gap-2 p-4!">
+          <Card key={e.id} className="flex flex-wrap items-center gap-2">
             <div className="min-w-0 flex-1">
               <p className="font-semibold">
                 <Icon name={e.type === "secret_santa" ? "secretSanta" : "gift"} className="mr-1.5 text-brand-700" />{e.name}{" "}
@@ -520,7 +521,7 @@ function Events() {
                 {e.groupName} · {e.date ? fmt(e.date) : "ohne Datum"} · {e.participantCount} Teilnehmende · von {e.createdByName ?? "?"}
               </p>
             </div>
-            <Button variant="ghost" className={`${small} text-brand-700!`} onClick={() => run(() => adminApi.deleteEvent(e.id), `Event „${e.name}“ löschen?`)}>
+            <Button variant="dangerGhost" size="sm" onClick={() => run(() => adminApi.deleteEvent(e.id), `Event „${e.name}“ löschen?`)}>
               Löschen
             </Button>
           </Card>
@@ -541,7 +542,7 @@ function Links() {
       <Section title={`Aktive Einladungen (${invites.data?.length ?? 0})`} error={error}>
         <ul className="space-y-2">
           {invites.data?.map((i) => (
-            <Card key={i.id} className="flex flex-wrap items-center gap-2 p-3!">
+            <Card key={i.id} className="flex flex-wrap items-center gap-2">
               <div className="min-w-0 flex-1 text-sm">
                 <p className="font-medium">
                   {i.groupName}: {i.email ? <><Icon name="mail" className="mr-1" />{i.email}</> : <><Icon name="link" className="mr-1" />Link</>}
@@ -550,7 +551,7 @@ function Links() {
                   von {i.createdByName} · gültig bis {fmt(i.expiresAt)} · {i.useCount}× verwendet{i.maxUses !== null && ` von ${i.maxUses}`}
                 </p>
               </div>
-              <Button variant="ghost" className={`${small} text-brand-700!`} onClick={() => run(() => adminApi.revokeInvite(i.id))}>
+              <Button variant="dangerGhost" size="sm" onClick={() => run(() => adminApi.revokeInvite(i.id))}>
                 Zurückziehen
               </Button>
             </Card>
@@ -560,7 +561,7 @@ function Links() {
       <Section title={`Aktive Teilen-Links (${shares.data?.length ?? 0})`}>
         <ul className="space-y-2">
           {shares.data?.map((s) => (
-            <Card key={s.id} className="flex flex-wrap items-center gap-2 p-3!">
+            <Card key={s.id} className="flex flex-wrap items-center gap-2">
               <div className="min-w-0 flex-1 text-sm">
                 <p className="font-medium">
                   Liste von {s.profileName}: „{s.label}“
@@ -569,7 +570,7 @@ function Links() {
                   erstellt {fmt(s.createdAt)} · {s.expiresAt ? `gültig bis ${fmt(s.expiresAt)}` : "unbegrenzt"}
                 </p>
               </div>
-              <Button variant="ghost" className={`${small} text-brand-700!`} onClick={() => run(() => adminApi.revokeShare(s.id))}>
+              <Button variant="dangerGhost" size="sm" onClick={() => run(() => adminApi.revokeShare(s.id))}>
                 Zurückziehen
               </Button>
             </Card>

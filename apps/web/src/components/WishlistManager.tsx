@@ -1,16 +1,14 @@
-import type React from "react";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatPrice, type OwnWishDto, type WishInput } from "@wunschliste/shared";
 import { wishesApi } from "../lib/api.ts";
-import { Dialog } from "./Dialog.tsx";
+import { confirmDialog, Dialog } from "./Dialog.tsx";
 import { LinkChips } from "./LinkChips.tsx";
-import { Alert, Badge, Button, Card, Spinner } from "./ui.tsx";
+import { Alert, Badge, Button, Card, EmptyState, IconButton, PageHeader, Spinner, Tabs } from "./ui.tsx";
 import { WishEditor, type ImageChanges } from "./WishEditor.tsx";
 import { WishThumb } from "./WishThumb.tsx";
 import { ShareDialog } from "./ShareDialog.tsx";
 import { prepareImage } from "../lib/images.ts";
-import { Icon } from "./Icon.tsx";
 
 /**
  * Verwaltung einer Wunschliste (eigene oder später die eines Kindes).
@@ -86,56 +84,54 @@ export function WishlistManager({ profileId, ownerName }: { profileId: string; o
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{ownerName ? `Wunschliste von ${ownerName}` : "Meine Wunschliste"}</h1>
-        <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => setSharing(true)}>
-            <Icon name="share" /> Teilen
-          </Button>
-          <Button onClick={() => setEditing("new")}>+ Wunsch hinzufügen</Button>
-        </div>
-      </div>
+      <PageHeader
+        title={ownerName ? `Wunschliste von ${ownerName}` : "Meine Wunschliste"}
+        actions={
+          <>
+            <Button variant="secondary" icon="share" onClick={() => setSharing(true)}>
+              Teilen
+            </Button>
+            <Button icon="add" onClick={() => setEditing("new")}>
+              Wunsch hinzufügen
+            </Button>
+          </>
+        }
+      />
 
-      <div className="flex gap-1 border-b border-stone-200 text-sm">
-        {(
-          [
-            ["active", `Wünsche${active.data ? ` (${active.data.length})` : ""}`],
-            ["archived", `Archiv${archived.data?.length ? ` (${archived.data.length})` : ""}`],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            onClick={() => setTab(key)}
-            className={`-mb-px border-b-2 px-3 py-2 font-medium ${tab === key ? "border-brand-700 text-brand-700" : "border-transparent text-stone-500 hover:text-stone-800"}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: "active", label: `Wünsche${active.data ? ` (${active.data.length})` : ""}` },
+          { value: "archived", label: `Archiv${archived.data?.length ? ` (${archived.data.length})` : ""}` },
+        ]}
+      />
 
       {error && <Alert>{error}</Alert>}
 
       {wishes.isPending ? (
         <Spinner />
       ) : wishes.data?.length === 0 ? (
-        <Card className="text-center">
-          {tab === "active" ? (
-            <>
-              <p className="text-4xl text-brand-700"><Icon name="gift" /></p>
-              <h2 className="mt-2 font-semibold">Noch keine Wünsche</h2>
-              <p className="mt-1 text-sm text-stone-600">Füge deinen ersten Wunsch hinzu, gerne mit Link zum Artikel.</p>
-            </>
-          ) : (
-            <p className="text-sm text-stone-600">
-              Das Archiv ist leer. Erfüllte Wünsche kannst du hierher verschieben, z. B. nach Weihnachten.
-            </p>
-          )}
-        </Card>
+        tab === "active" ? (
+          <EmptyState
+            icon="gift"
+            title="Noch keine Wünsche"
+            action={
+              <Button icon="add" onClick={() => setEditing("new")}>
+                Ersten Wunsch hinzufügen
+              </Button>
+            }
+          >
+            Füge deinen ersten Wunsch hinzu, gerne mit Link zum Artikel.
+          </EmptyState>
+        ) : (
+          <EmptyState>Das Archiv ist leer. Erfüllte Wünsche kannst du hierher verschieben, z. B. nach Weihnachten.</EmptyState>
+        )
       ) : (
         <ul className="space-y-3">
           {wishes.data?.map((w, i) => (
             <li key={w.id}>
-              <Card className="p-4! sm:p-5!">
+              <Card>
                 <div className="flex gap-3">
                   <WishThumb images={w.images} title={w.title} />
                   <div className="min-w-0 flex-1">
@@ -147,37 +143,50 @@ export function WishlistManager({ profileId, ownerName }: { profileId: string; o
                     <LinkChips links={w.links} />
                     {!w.visibleInAllGroups && (
                       <div className="mt-2">
-                        <Badge tone="amber">
-                          {w.groupIds.length === 0 ? <><Icon name="private" className="mr-1" />Nur für dich sichtbar</> : <><Icon name="visibility" className="mr-1" />Nur: {w.groupIds.map(groupName).join(", ")}</>}
+                        <Badge tone="warning" icon={w.groupIds.length === 0 ? "private" : "visibility"}>
+                          {w.groupIds.length === 0 ? "Nur für dich sichtbar" : `Nur: ${w.groupIds.map(groupName).join(", ")}`}
                         </Badge>
                       </div>
                     )}
                   </div>
-
-                  {tab === "active" && (
-                    <div className="flex shrink-0 flex-col gap-1">
-                      <IconButton label="Nach oben" disabled={i === 0} onClick={() => move(i, -1)}>
-                        <Icon name="up" />
-                      </IconButton>
-                      <IconButton label="Nach unten" disabled={i === wishes.data!.length - 1} onClick={() => move(i, 1)}>
-                        <Icon name="down" />
-                      </IconButton>
+                  {tab === "active" && wishes.data!.length > 1 && (
+                    <div className="-mt-1.5 -mr-2 flex shrink-0">
+                      <IconButton icon="up" label="Nach oben" className="size-8!" disabled={i === 0} onClick={() => move(i, -1)} />
+                      <IconButton icon="down" label="Nach unten" className="size-8!" disabled={i === wishes.data!.length - 1} onClick={() => move(i, 1)} />
                     </div>
                   )}
                 </div>
 
-                <div className="mt-3 flex flex-wrap gap-1 border-t border-stone-100 pt-3">
+                <div className="mt-3 flex flex-wrap items-center gap-1 border-t border-stone-100 pt-3">
                   {tab === "active" ? (
                     <>
-                      <SmallButton onClick={() => setEditing(w)}><Icon name="edit" className="mr-1" />Bearbeiten</SmallButton>
-                      <SmallButton onClick={() => archive.mutate(w.id)}><Icon name="archive" className="mr-1" />Archivieren</SmallButton>
+                      <Button variant="ghost" size="sm" icon="edit" onClick={() => setEditing(w)}>
+                        Bearbeiten
+                      </Button>
+                      <Button variant="ghost" size="sm" icon="archive" onClick={() => archive.mutate(w.id)}>
+                        Archivieren
+                      </Button>
                     </>
                   ) : (
-                    <SmallButton onClick={() => restore.mutate(w.id)}><Icon name="restore" className="mr-1" />Wiederherstellen</SmallButton>
+                    <Button variant="ghost" size="sm" icon="restore" onClick={() => restore.mutate(w.id)}>
+                      Wiederherstellen
+                    </Button>
                   )}
-                  <SmallButton danger onClick={() => confirm(`„${w.title}“ endgültig löschen?`) && remove.mutate(w.id)}>
-                    <Icon name="delete" className="mr-1" />Löschen
-                  </SmallButton>
+                  <Button
+                    variant="dangerGhost"
+                    size="sm"
+                    icon="delete"
+                    onClick={async () =>
+                      (await confirmDialog({
+                        title: "Wunsch löschen?",
+                        message: `„${w.title}“ wird endgültig gelöscht. Zum Aufheben für später gibt es „Archivieren“.`,
+                        confirmLabel: "Löschen",
+                        danger: true,
+                      })) && remove.mutate(w.id)
+                    }
+                  >
+                    Löschen
+                  </Button>
                 </div>
               </Card>
             </li>
@@ -204,22 +213,3 @@ export function WishlistManager({ profileId, ownerName }: { profileId: string; o
   );
 }
 
-function SmallButton({ danger, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { danger?: boolean }) {
-  return (
-    <button
-      className={`rounded-lg px-2.5 py-1.5 text-xs font-medium hover:bg-stone-100 ${danger ? "text-brand-700" : "text-stone-600"}`}
-      {...props}
-    />
-  );
-}
-
-function IconButton({ label, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
-  return (
-    <button
-      aria-label={label}
-      title={label}
-      className="h-8 w-8 rounded-lg text-stone-500 hover:bg-stone-100 disabled:opacity-25 disabled:hover:bg-transparent"
-      {...props}
-    />
-  );
-}

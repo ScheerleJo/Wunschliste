@@ -64,13 +64,13 @@ export function HandoverPage() {
         </div>
       ) : (
         <>
-          <div className="mb-4 rounded-lg bg-stone-50 p-3 text-sm">
+          <div className="mb-4 rounded-xl bg-stone-50 p-3 text-sm">
             Du hast schon ein Konto?{" "}
             <Link to={`/anmelden?weiter=${encodeURIComponent(here)}`} className="font-medium text-brand-700 hover:underline">
               Anmelden und übernehmen
             </Link>
           </div>
-          <h3 className="mb-3 font-medium">Eigenes Konto erstellen</h3>
+          <h3 className="mb-3 text-sm font-medium text-stone-700">Eigenes Konto erstellen</h3>
           <RegisterForm handoverToken={token} callbackURL={here} fixedEmail={h.email} />
         </>
       )}

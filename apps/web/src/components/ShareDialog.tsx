@@ -2,8 +2,8 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ShareLinkDto } from "@wunschliste/shared";
 import { sharesApi } from "../lib/api.ts";
-import { Dialog } from "./Dialog.tsx";
-import { Alert, Button, Field } from "./ui.tsx";
+import { confirmDialog, Dialog } from "./Dialog.tsx";
+import { Alert, Button, Field, Select, SubTitle } from "./ui.tsx";
 import { Icon } from "./Icon.tsx";
 
 /** Wunschliste per Link mit Gästen ohne Konto teilen (z. B. Patenonkel) */
@@ -46,37 +46,30 @@ export function ShareDialog({ profileId, ownerName, open, onClose }: { profileId
           <b>Ein Link pro Person bzw. Haushalt:</b> Alles, was über einen Link reserviert wird, gehört zu diesem Link. Wer ihn
           öffnet, sieht diese Reservierungen als eigene und kann sie aufheben.
         </p>
-        <div className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          <Icon name="secret" className="mr-1" />Über den Link sieht man, was schon reserviert ist.{" "}
+        <Alert kind="warning" icon="secret">
+          Über den Link sieht man, was schon reserviert ist.{" "}
           {ownerName ? "Gib ihn also nicht an das Kind weiter." : "Öffne ihn also besser nicht selbst, wenn du dich überraschen lassen willst."}
-        </div>
+        </Alert>
 
         <form onSubmit={submit} className="space-y-3" noValidate>
           {error && <Alert>{error}</Alert>}
           <Field label="Für wen ist der Link?" placeholder="z. B. Patenonkel Peter" value={label} onChange={(e) => setLabel(e.target.value)} />
           <div className="flex flex-wrap items-end gap-2">
-            <label className="block">
-              <span className="mb-1 block text-sm font-medium text-stone-700">Gültig</span>
-              <select
-                value={days ?? ""}
-                onChange={(e) => setDays(e.target.value ? Number(e.target.value) : null)}
-                className="rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base"
-              >
-                <option value="">unbegrenzt</option>
-                <option value={30}>30 Tage</option>
-                <option value={90}>3 Monate</option>
-                <option value={365}>1 Jahr</option>
-              </select>
-            </label>
-            <Button type="submit" disabled={create.isPending}>
-              <Icon name="link" /> Link erstellen
+            <Select label="Gültig" value={days ?? ""} onChange={(e) => setDays(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">unbegrenzt</option>
+              <option value={30}>30 Tage</option>
+              <option value={90}>3 Monate</option>
+              <option value={365}>1 Jahr</option>
+            </Select>
+            <Button type="submit" icon="link" disabled={create.isPending}>
+              Link erstellen
             </Button>
           </div>
         </form>
 
         {links.data && links.data.length > 0 && (
           <div>
-            <h3 className="mb-2 text-sm font-medium text-stone-700">Aktive Links</h3>
+            <SubTitle>Aktive Links</SubTitle>
             <ul className="space-y-2">
               {links.data.map((l) => (
                 <ShareRow key={l.id} link={l} highlight={l.id === fresh} onRevoke={() => revoke.mutate(l.id)} />
@@ -98,25 +91,28 @@ function ShareRow({ link, highlight, onRevoke }: { link: ShareLinkDto; highlight
     setTimeout(() => setCopied(false), 2000);
   }
   return (
-    <li className={`rounded-lg border p-3 text-sm ${highlight ? "border-emerald-300 bg-emerald-50" : "border-stone-200"}`}>
+    <li className={`rounded-xl border p-3 text-sm ${highlight ? "border-success-200 bg-success-50" : "border-stone-200"}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="min-w-0 flex-1 truncate font-medium"><Icon name="link" className="mr-1.5" />{link.label}</span>
-        <Button variant="secondary" className="px-2.5! py-1.5! text-xs" onClick={copy}>
-          {copied ? <><Icon name="check" /> Kopiert</> : "Kopieren"}
+        <span className="min-w-0 flex-1 basis-40 truncate font-medium"><Icon name="link" className="mr-1.5" />{link.label}</span>
+        <Button variant="secondary" size="sm" icon={copied ? "check" : undefined} onClick={copy}>
+          {copied ? "Kopiert" : "Kopieren"}
         </Button>
         {canShare && (
-          <Button
-            variant="secondary"
-            className="px-2.5! py-1.5! text-xs"
-            onClick={() => navigator.share({ title: "Meine Wunschliste", url: link.url }).catch(() => {})}
-          >
+          <Button variant="secondary" size="sm" onClick={() => navigator.share({ title: "Meine Wunschliste", url: link.url }).catch(() => {})}>
             Teilen
           </Button>
         )}
         <Button
-          variant="ghost"
-          className="px-2.5! py-1.5! text-xs text-brand-700!"
-          onClick={() => confirm(`Link „${link.label}“ zurückziehen? Bestehende Reservierungen bleiben erhalten.`) && onRevoke()}
+          variant="dangerGhost"
+          size="sm"
+          onClick={async () =>
+            (await confirmDialog({
+              title: "Link zurückziehen?",
+              message: `Der Link „${link.label}“ funktioniert danach nicht mehr. Bestehende Reservierungen bleiben erhalten.`,
+              confirmLabel: "Zurückziehen",
+              danger: true,
+            })) && onRevoke()
+          }
         >
           Zurückziehen
         </Button>

@@ -3,7 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { formatPrice, imageUrl, MAX_IMAGES_PER_WISH, parsePriceToCents, wishInputSchema, type OwnWishDto, type WishInput } from "@wunschliste/shared";
 import { imageFilesFrom } from "../lib/images.ts";
 import { wishesApi } from "../lib/api.ts";
-import { Alert, Button, Field, TextArea } from "./ui.tsx";
+import { Alert, Button, Checkbox, Field, IconButton, inputClass, TextArea } from "./ui.tsx";
+import { DialogFooter } from "./Dialog.tsx";
 import { Icon } from "./Icon.tsx";
 
 interface Props {
@@ -104,10 +105,9 @@ export function WishEditor({ profileId, initial, busy, busyText, onSubmit, onCan
       }}
       onDragLeave={() => setDragging(false)}
       onDrop={onDrop}
-      className={`space-y-4 ${dragging ? "rounded-xl ring-2 ring-brand-500 ring-offset-4" : ""}`}
+      className={`space-y-4 ${dragging ? "rounded-xl ring-2 ring-stone-400 ring-offset-4" : ""}`}
       noValidate
     >
-      {error && <Alert>{error}</Alert>}
       <Field label="Was wünschst du dir?" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="z. B. Kopfhörer" autoFocus />
       <TextArea
         label="Beschreibung (optional)"
@@ -131,7 +131,7 @@ export function WishEditor({ profileId, initial, busy, busyText, onSubmit, onCan
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
-              className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-stone-300 text-xs text-stone-500 hover:border-brand-500 hover:text-brand-700"
+              className="flex size-20 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-stone-300 text-xs text-stone-500 hover:border-stone-400 hover:text-stone-800"
             >
               <Icon name="camera" className="text-xl" />
               Hinzufügen
@@ -163,79 +163,72 @@ export function WishEditor({ profileId, initial, busy, busyText, onSubmit, onCan
                 value={l.url}
                 onChange={(e) => updateLink(l.key, { url: e.target.value })}
                 placeholder="https://…"
-                className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100"
+                aria-label="Link"
+                className={`${inputClass} flex-1`}
               />
-              <button
-                type="button"
-                aria-label="Link entfernen"
+              <IconButton
+                icon="close"
+                label="Link entfernen"
+                className="size-11!"
                 onClick={() => setLinks((ls) => (ls.length > 1 ? ls.filter((x) => x.key !== l.key) : [{ key: nextKey++, url: "", label: "" }]))}
-                className="rounded-lg px-3 text-stone-400 hover:bg-stone-100 hover:text-stone-700"
-              >
-                <Icon name="close" />
-              </button>
+              />
             </div>
           ))}
         </div>
         {links.length < 10 && (
-          <button
-            type="button"
-            onClick={() => setLinks((ls) => [...ls, { key: nextKey++, url: "", label: "" }])}
-            className="mt-2 text-sm font-medium text-brand-700 hover:underline"
-          >
-            + weiteren Link
-          </button>
+          <Button variant="ghost" size="sm" icon="add" className="mt-1 -ml-2.5" onClick={() => setLinks((ls) => [...ls, { key: nextKey++, url: "", label: "" }])}>
+            Weiteren Link
+          </Button>
         )}
       </fieldset>
 
       <fieldset>
         <legend className="mb-1 text-sm font-medium text-stone-700">Wer sieht diesen Wunsch?</legend>
-        <div className="space-y-2 text-sm">
-          <label className="flex items-center gap-2">
-            <input type="radio" checked={allGroups} onChange={() => setAllGroups(true)} className="accent-brand-700" />
+        <div className="space-y-2">
+          <label className="flex items-center gap-2.5">
+            <input type="radio" checked={allGroups} onChange={() => setAllGroups(true)} className="size-4 accent-brand-700" />
             Alle meine Gruppen
           </label>
-          <label className="flex items-center gap-2">
-            <input type="radio" checked={!allGroups} onChange={() => setAllGroups(false)} className="accent-brand-700" />
+          <label className="flex items-center gap-2.5">
+            <input type="radio" checked={!allGroups} onChange={() => setAllGroups(false)} className="size-4 accent-brand-700" />
             Nur bestimmte Gruppen
           </label>
           {!allGroups && (
-            <div className="ml-6 space-y-1.5 rounded-lg bg-stone-50 p-3">
+            <div className="ml-6 space-y-2 rounded-xl bg-stone-50 p-3">
               {groups.data?.length === 0 && <p className="text-stone-500">Du bist noch in keiner Gruppe.</p>}
               {groups.data?.map((g) => (
-                <label key={g.id} className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    className="accent-brand-700"
-                    checked={groupIds.includes(g.id)}
-                    onChange={(e) => setGroupIds((ids) => (e.target.checked ? [...ids, g.id] : ids.filter((id) => id !== g.id)))}
-                  />
-                  {g.name}
-                </label>
+                <Checkbox
+                  key={g.id}
+                  label={g.name}
+                  checked={groupIds.includes(g.id)}
+                  onChange={(e) => setGroupIds((ids) => (e.target.checked ? [...ids, g.id] : ids.filter((id) => id !== g.id)))}
+                />
               ))}
               {groupIds.length === 0 && groups.data && groups.data.length > 0 && (
-                <p className="text-amber-700">Keine Gruppe gewählt: Der Wunsch ist dann nur für dich sichtbar.</p>
+                <p className="text-sm text-warning-700">Keine Gruppe gewählt: Der Wunsch ist dann nur für dich sichtbar.</p>
               )}
             </div>
           )}
         </div>
       </fieldset>
 
+      {error && <Alert>{error}</Alert>}
       {busyText && <p className="text-sm text-stone-500">{busyText}</p>}
-      <div className="flex justify-end gap-2 pt-2">
-        <Button type="button" variant="ghost" onClick={onCancel}>
+      <DialogFooter>
+        <Button variant="ghost" onClick={onCancel}>
           Abbrechen
         </Button>
         <Button type="submit" disabled={busy}>
           {initial ? "Speichern" : "Wunsch hinzufügen"}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }
 
 function ImageTile({ src, onRemove }: { src: string; onRemove: () => void }) {
   return (
-    <div className="relative h-20 w-20 overflow-hidden rounded-xl border border-stone-200 bg-stone-100">
+    <div className="relative size-20 overflow-hidden rounded-xl border border-stone-200 bg-stone-100">
       <img src={src} alt="" className="h-full w-full object-cover" />
       <button
         type="button"
