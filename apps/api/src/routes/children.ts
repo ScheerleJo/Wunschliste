@@ -26,11 +26,12 @@ import { getMembership } from "../services/groups.ts";
 import { getOwnProfile, birthdayColumns, birthdayOf } from "../services/profiles.ts";
 import { handleNewGroupMember } from "../services/event-membership.ts";
 import { loadHandover } from "../services/handover.ts";
+import { requireHandoverMailQuota } from "../services/mail-limits.ts";
 
 export const childRoutes = new Hono<AppEnv>();
 
 const HANDOVER_DAYS = 14;
-export const handoverUrl = (token: string) => `${env.appUrl}/uebergabe/${token}`;
+const handoverUrl = (token: string) => `${env.appUrl}/uebergabe/${token}`;
 
 /** Lädt ein Kinderprofil, das der Benutzer verwaltet (sonst 404). */
 async function requireGuardian(userId: string, profileId: string) {
@@ -195,6 +196,7 @@ childRoutes.post("/children/:profileId/handover", async (c) => {
   const u = requireUser(c);
   const p = await requireGuardian(u.id, c.req.param("profileId"));
   const email = (await parseJson(c, handoverInputSchema)).email.toLowerCase();
+  await requireHandoverMailQuota(u.id);
 
   const token = randomBytes(24).toString("base64url");
   await db.transaction(async (tx) => {

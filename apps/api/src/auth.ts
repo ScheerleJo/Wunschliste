@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { betterAuth } from "better-auth";
-import { APP_NAME } from "@wunschliste/shared";
+import { APP_NAME, HANDOVER_HEADER, INVITE_HEADER, signUpSchema } from "@wunschliste/shared";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { magicLink } from "better-auth/plugins/magic-link";
@@ -10,11 +10,6 @@ import { env } from "./env.ts";
 import { linkMail, sendMail } from "./mail.ts";
 import { loadInvite } from "./services/invites.ts";
 import { loadHandover } from "./services/handover.ts";
-
-/** Header, mit dem der Client den Einladungs-Token bei der Registrierung mitschickt */
-export const INVITE_HEADER = "x-invite-token";
-/** Header für die Registrierung über einen Übergabelink (Kinderprofil) */
-export const HANDOVER_HEADER = "x-handover-token";
 
 export const auth = betterAuth({
   appName: APP_NAME,
@@ -124,6 +119,11 @@ export const auth = betterAuth({
         throw new APIError("FORBIDDEN", { message: "Bitte ändere deinen Namen in der Konto-Ansicht" });
       }
       if (ctx.path !== "/sign-up/email") return;
+      // Name wie in der App begrenzen (Better Auth selbst prüft die Länge nicht)
+      const nameCheck = signUpSchema.shape.name.safeParse((ctx.body as { name?: unknown } | undefined)?.name);
+      if (!nameCheck.success) {
+        throw new APIError("BAD_REQUEST", { message: nameCheck.error.issues[0]?.message ?? "Ungültiger Name" });
+      }
       const [anyUser] = await db.select({ id: user.id }).from(user).limit(1);
       if (!anyUser) return; // Ersteinrichtung: das erste Konto braucht keine Einladung
 

@@ -8,7 +8,6 @@
  * - Wie in der App: Wer reserviert hat, wird niemandem verraten. Der Besitzer bekommt nie Reservierungsdaten.
  */
 import { randomBytes } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import { Hono, type Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { and, asc, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
@@ -22,12 +21,13 @@ import {
 } from "@wunschliste/shared";
 import { db } from "../db/index.ts";
 import { checkLowWishes } from "../services/reminders.ts";
-import { profile, reservation, shareLink, wish, wishImage, wishLink } from "../db/schema.ts";
+import { profile, reservation, shareLink, wish, wishImage } from "../db/schema.ts";
 import { env } from "../env.ts";
 import { requireUser, type AppEnv } from "../lib/context.ts";
 import { notFound, parseJson } from "../lib/http.ts";
 import { requireManageProfile } from "../services/access.ts";
-import { imagesFor, removeWishFiles, resolveUpload } from "../services/images.ts";
+import { imagesFor, removeWishFiles } from "../services/images.ts";
+import { linksFor, sendImage } from "../services/wish-content.ts";
 import { isChanged } from "./reservations.ts";
 
 export const shareRoutes = new Hono<AppEnv>();
@@ -118,10 +118,6 @@ async function loadShare(c: Context<AppEnv>) {
 /** Wünsche, die Gäste sehen dürfen: aktiv und für alle Gruppen sichtbar */
 const guestVisible = (profileId: string) =>
   and(eq(wish.profileId, profileId), eq(wish.status, "active"), eq(wish.visibleInAllGroups, true));
-
-async function linksFor(ids: string[]) {
-  return ids.length ? db.select().from(wishLink).where(inArray(wishLink.wishId, ids)).orderBy(asc(wishLink.sortOrder)) : [];
-}
 
 shareRoutes.get("/share/:token", async (c) => {
   const { link, profile: p } = await loadShare(c);
@@ -247,13 +243,7 @@ async function serveGuestImage(c: Context<AppEnv>, size: "full" | "thumb") {
         .where(and(eq(reservation.wishId, row.w.id), eq(reservation.reservedByShareLinkId, link.id)))
     ).length > 0;
   if (!allowed) throw notFound("Bild nicht gefunden");
-  const data = await readFile(resolveUpload(size === "thumb" ? row.img.thumbPath : row.img.filePath)).catch(() => null);
-  if (!data) throw notFound("Bild nicht gefunden");
-  return c.body(data, 200, {
-    "Content-Type": "image/webp",
-    "Cache-Control": "private, max-age=604800, immutable",
-    "X-Content-Type-Options": "nosniff",
-  });
+  return sendImage(c, row.img, size);
 }
 
 shareRoutes.get("/share/:token/images/:imageId", (c) => serveGuestImage(c, "full"));

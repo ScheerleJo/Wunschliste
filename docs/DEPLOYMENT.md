@@ -102,6 +102,9 @@ einem Neustart nichts doppelt. Es braucht keinen zusätzlichen Container oder Cr
 **Zu `IP_HEADERS`:** Die App braucht die echte IP der Besucher, um Login-Versuche zu begrenzen.
 Bei *Besucher → Cloudflare → Nginx Proxy Manager → App* steht sie nur in `cf-connecting-ip`.
 `x-real-ip` enthält hier die IP von Cloudflare. Ohne Cloudflare (graue Wolke) ist es genau umgekehrt.
+Den Header kann jeder mitschicken, der die App ohne Umweg über Cloudflare erreicht. Mit `cf-connecting-ip` sollten
+App-Port und Proxy Manager deshalb nur über Cloudflare erreichbar sein (z. B. Firewall nur für Cloudflare-IPs offen
+oder ein Cloudflare Tunnel).
 
 > **Wichtig:** `APP_URL` muss exakt die Adresse sein, unter der die App aufgerufen wird (mit `https://`,
 > ohne `/` am Ende). Sonst schlägt die Anmeldung fehl („Invalid origin“).

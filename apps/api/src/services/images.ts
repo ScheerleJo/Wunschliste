@@ -1,7 +1,7 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { asc, inArray } from "drizzle-orm";
-import sharp from "sharp";
+import sharp, { type Metadata, type OutputInfo } from "sharp";
 import type { WishImageDto } from "@wunschliste/shared";
 import { db } from "../db/index.ts";
 import { wishImage } from "../db/schema.ts";
@@ -11,7 +11,7 @@ const ALLOWED_FORMATS = new Set(["jpeg", "png", "webp", "gif", "heif", "avif"]);
 const FULL_SIZE = 1600;
 const THUMB_SIZE = 480;
 
-export const uploadRoot = path.resolve(env.uploadDir);
+const uploadRoot = path.resolve(env.uploadDir);
 
 /** Absoluter Pfad zu einer gespeicherten Datei; verhindert Pfade außerhalb des Upload-Ordners. */
 export function resolveUpload(relative: string) {
@@ -28,8 +28,32 @@ export class InvalidImageError extends Error {}
  * - nach EXIF ausrichten, auf max. 1600 px verkleinern, als WebP speichern
  * - Metadaten (GPS-Position, Kamera, …) werden dabei entfernt
  */
-export async function processAndStore(wishId: string, imageId: string, input: Buffer) {
-  let meta: sharp.Metadata;
+export function processAndStore(wishId: string, imageId: string, input: Buffer) {
+  return withProcessingSlot(() => processAndStoreNow(wishId, imageId, input));
+}
+
+/**
+ * Große Fotos brauchen beim Verkleinern viel Arbeitsspeicher (bis zu mehrere hundert MB). Damit viele gleichzeitige
+ * Uploads den Server nicht überlasten, werden höchstens MAX_PARALLEL Bilder gleichzeitig verarbeitet, der Rest wartet.
+ */
+const MAX_PARALLEL = 2;
+let running = 0;
+const waiting: (() => void)[] = [];
+
+async function withProcessingSlot<T>(task: () => Promise<T>): Promise<T> {
+  if (running >= MAX_PARALLEL) await new Promise<void>((resolve) => waiting.push(resolve));
+  else running++;
+  try {
+    return await task();
+  } finally {
+    const next = waiting.shift();
+    if (next) next(); // Platz direkt weitergeben, running bleibt gleich
+    else running--;
+  }
+}
+
+async function processAndStoreNow(wishId: string, imageId: string, input: Buffer) {
+  let meta: Metadata;
   try {
     meta = await sharp(input).metadata();
   } catch {
@@ -40,7 +64,7 @@ export async function processAndStore(wishId: string, imageId: string, input: Bu
   }
 
   const base = sharp(input, { failOn: "error", limitInputPixels: 80_000_000 }).rotate();
-  let full: { data: Buffer; info: sharp.OutputInfo };
+  let full: { data: Buffer; info: OutputInfo };
   let thumb: Buffer;
   try {
     full = await base

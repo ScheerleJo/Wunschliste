@@ -22,7 +22,7 @@ const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) =>
 const COOKIE = "wb_admin";
 const SESSION_HOURS = 12;
 /** Inaktivität bis zur Abmeldung (Anzeige im Browser: 10 Minuten, Server: 1 Minute Puffer) */
-export const ADMIN_IDLE_MINUTES = 11;
+const ADMIN_IDLE_MINUTES = 11;
 const idleExpiry = (createdAt: Date) =>
   new Date(Math.min(Date.now() + ADMIN_IDLE_MINUTES * 60_000, createdAt.getTime() + SESSION_HOURS * 3600_000));
 export const MIN_ADMIN_PASSWORD = 12;
@@ -35,7 +35,7 @@ export async function hashPassword(password: string) {
   return `scrypt$${salt.toString("base64")}$${hash.toString("base64")}`;
 }
 
-export async function verifyPassword(password: string, stored: string) {
+async function verifyPassword(password: string, stored: string) {
   const [algo, saltB64, hashB64] = stored.split("$");
   if (algo !== "scrypt" || !saltB64 || !hashB64) return false;
   const expected = Buffer.from(hashB64, "base64");
@@ -52,13 +52,13 @@ const MAX_FAILS = 5;
 const LOCK_MINUTES = 15;
 const fails = new Map<string, { count: number; until: number }>();
 
-export function clientIp(c: Context): string {
+function clientIp(c: Context): string {
   for (const h of env.ipHeaders) {
     const v = c.req.header(h);
     if (v) return v.split(",")[0]!.trim();
   }
-  const xff = c.req.header("x-forwarded-for");
-  if (xff) return xff.split(",")[0]!.trim();
+  // Kein Rückgriff auf X-Forwarded-For: Den ersten Eintrag kann jeder Besucher selbst setzen.
+  // Hinter einem Proxy den Header mit der echten IP in IP_HEADERS eintragen.
   const incoming = (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)?.incoming;
   return incoming?.socket?.remoteAddress ?? "unbekannt";
 }
@@ -68,6 +68,8 @@ function isLocked(key: string) {
   return !!f && f.count >= MAX_FAILS && f.until > Date.now();
 }
 function registerFail(key: string) {
+  // Abgelaufene Einträge entfernen, damit die Liste nicht unbegrenzt wächst
+  if (fails.size > 1000) for (const [k, v] of fails) if (v.until < Date.now()) fails.delete(k);
   const f = fails.get(key);
   const fresh = !f || f.until < Date.now();
   fails.set(key, { count: fresh ? 1 : f.count + 1, until: Date.now() + LOCK_MINUTES * 60_000 });

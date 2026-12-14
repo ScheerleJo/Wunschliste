@@ -33,7 +33,7 @@ export function PurchasedToggle({
   );
 }
 
-export const formatPurchaseDate = (iso: string) => new Date(iso).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" });
+const formatPurchaseDate = (iso: string) => new Date(iso).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" });
 
 /** Rückfrage beim Aufheben einer Reservierung; bei bereits gekauften Geschenken mit deutlicher Warnung */
 export function confirmRelease(purchasedAt: string | null) {

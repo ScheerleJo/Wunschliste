@@ -1,23 +1,29 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
-import { purchasedSchema, type MyReservationDto, type MyReservationState, type ViewWishDto, type WishlistViewDto } from "@wunschliste/shared";
+import {
+  purchasedSchema,
+  type MyReservationDto,
+  type MyReservationState,
+  type ReservationNoticesDto,
+  type ViewWishDto,
+  type WishlistViewDto,
+} from "@wunschliste/shared";
+import type { AuthUser } from "../auth.ts";
 import { db } from "../db/index.ts";
-import { profile, reservation, wish, wishLink } from "../db/schema.ts";
+import { profile, reservation, wish } from "../db/schema.ts";
 import { requireUser, type AppEnv } from "../lib/context.ts";
 import { notFound, parseJson } from "../lib/http.ts";
 import { birthdayOf, getOwnProfile } from "../services/profiles.ts";
 import { checkLowWishes } from "../services/reminders.ts";
 import { openIdeaCount } from "./ideas.ts";
 import { imagesFor, removeWishFiles } from "../services/images.ts";
+import { linksFor } from "../services/wish-content.ts";
 import { canViewWish, filterVisible, sharedGroups } from "../services/visibility.ts";
 
 export const reservationRoutes = new Hono<AppEnv>();
 
-async function linksFor(wishIds: string[]) {
-  if (wishIds.length === 0) return [];
-  return db.select().from(wishLink).where(inArray(wishLink.wishId, wishIds)).orderBy(asc(wishLink.sortOrder));
-}
+type WishRow = typeof wish.$inferSelect;
 
 /** Wurde der Wunsch nach der Reservierung (bzw. nach dem letzten "Gesehen") inhaltlich geändert? */
 export function isChanged(w: { updatedAt: Date }, r: { createdAt: Date; acknowledgedAt: Date | null }) {
@@ -145,9 +151,11 @@ reservationRoutes.put("/reservations/:wishId/purchased", async (c) => {
   return c.json({ ok: true });
 });
 
-/** Alle meine Reservierungen ("Was muss ich noch besorgen?") */
-reservationRoutes.get("/reservations", async (c) => {
-  const u = requireUser(c);
+/**
+ * Meine Reservierungen mit Zustand. Die Sichtbarkeit wird pro beschenkter Person einmal gesammelt geprüft,
+ * nicht für jeden Wunsch einzeln (sonst mehrere Abfragen pro Reservierung).
+ */
+async function myReservationsWithState(u: AuthUser) {
   const me = await getOwnProfile(u);
   const rows = await db
     .select({ r: reservation, w: wish, p: { id: profile.id, displayName: profile.displayName } })
@@ -157,27 +165,50 @@ reservationRoutes.get("/reservations", async (c) => {
     .where(eq(reservation.reservedByUserId, u.id))
     .orderBy(asc(profile.displayName), asc(reservation.createdAt));
 
-  const links = await linksFor(rows.map((x) => x.w.id));
-  const images = await imagesFor(rows.map((x) => x.w.id));
-  const body: MyReservationDto[] = [];
-  for (const { r, w, p } of rows) {
+  const activeByProfile = new Map<string, WishRow[]>();
+  for (const { w } of rows) {
+    if (w.status === "active") activeByProfile.set(w.profileId, [...(activeByProfile.get(w.profileId) ?? []), w]);
+  }
+  const visible = new Set<string>();
+  await Promise.all(
+    [...activeByProfile].map(async ([profileId, wishes]) => {
+      const shared = await sharedGroups(me.id, profileId);
+      for (const w of await filterVisible(wishes, shared.map((g) => g.id))) visible.add(w.id);
+    }),
+  );
+
+  return rows.map(({ r, w, p }) => {
     let state: MyReservationState;
     if (w.status === "deleted") state = "deleted";
     else if (w.status === "archived") state = "archived";
-    else if (!(await canViewWish(me.id, w))) state = "no_access";
+    else if (!visible.has(w.id)) state = "no_access";
     else state = isChanged(w, r) ? "changed" : "ok";
+    return { r, w, p, state };
+  });
+}
 
-    body.push({
-      wishId: w.id,
-      title: w.title,
-      priceCents: w.priceCents,
-      links: links.filter((l) => l.wishId === w.id).map((l) => ({ id: l.id, url: l.url, label: l.label })),
-      images: images.get(w.id) ?? [],
-      profile: p,
-      reservedAt: r.createdAt.toISOString(),
-      purchasedAt: r.purchasedAt?.toISOString() ?? null,
-      state,
-    });
-  }
+/** Alle meine Reservierungen ("Was muss ich noch besorgen?") */
+reservationRoutes.get("/reservations", async (c) => {
+  const u = requireUser(c);
+  const rows = await myReservationsWithState(u);
+  const ids = rows.map((x) => x.w.id);
+  const [links, images] = await Promise.all([linksFor(ids), imagesFor(ids)]);
+  const body: MyReservationDto[] = rows.map(({ r, w, p, state }) => ({
+    wishId: w.id,
+    title: w.title,
+    priceCents: w.priceCents,
+    links: links.filter((l) => l.wishId === w.id).map((l) => ({ id: l.id, url: l.url, label: l.label })),
+    images: images.get(w.id) ?? [],
+    profile: p,
+    reservedAt: r.createdAt.toISOString(),
+    purchasedAt: r.purchasedAt?.toISOString() ?? null,
+    state,
+  }));
   return c.json(body);
+});
+
+/** Nur die Anzahl der Reservierungen mit Hinweis (für das Badge in der Navigation, wird regelmäßig abgefragt) */
+reservationRoutes.get("/reservations/notices", async (c) => {
+  const rows = await myReservationsWithState(requireUser(c));
+  return c.json({ count: rows.filter((x) => x.state !== "ok").length } satisfies ReservationNoticesDto);
 });

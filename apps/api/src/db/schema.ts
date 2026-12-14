@@ -134,7 +134,7 @@ export const profileGuardian = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     createdAt: createdAt(),
   },
-  (t) => [primaryKey({ columns: [t.profileId, t.guardianUserId] })],
+  (t) => [primaryKey({ columns: [t.profileId, t.guardianUserId] }), index("profile_guardian_user_idx").on(t.guardianUserId)],
 );
 
 /** Übergabe eines Kinderprofils an ein eigenes Konto */
@@ -254,28 +254,36 @@ export const wish = pgTable(
   (t) => [index("wish_profile_idx").on(t.profileId)],
 );
 
-export const wishLink = pgTable("wish_link", {
-  id: id(),
-  wishId: text("wish_id")
-    .notNull()
-    .references(() => wish.id, { onDelete: "cascade" }),
-  url: text("url").notNull(),
-  label: text("label"),
-  sortOrder: integer("sort_order").notNull().default(0),
-});
+export const wishLink = pgTable(
+  "wish_link",
+  {
+    id: id(),
+    wishId: text("wish_id")
+      .notNull()
+      .references(() => wish.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    label: text("label"),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (t) => [index("wish_link_wish_idx").on(t.wishId)],
+);
 
-export const wishImage = pgTable("wish_image", {
-  id: id(),
-  wishId: text("wish_id")
-    .notNull()
-    .references(() => wish.id, { onDelete: "cascade" }),
-  filePath: text("file_path").notNull(),
-  thumbPath: text("thumb_path").notNull(),
-  width: integer("width").notNull(),
-  height: integer("height").notNull(),
-  sortOrder: integer("sort_order").notNull().default(0),
-  createdAt: createdAt(),
-});
+export const wishImage = pgTable(
+  "wish_image",
+  {
+    id: id(),
+    wishId: text("wish_id")
+      .notNull()
+      .references(() => wish.id, { onDelete: "cascade" }),
+    filePath: text("file_path").notNull(),
+    thumbPath: text("thumb_path").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index("wish_image_wish_idx").on(t.wishId)],
+);
 
 export const wishVisibility = pgTable(
   "wish_visibility",
@@ -287,7 +295,7 @@ export const wishVisibility = pgTable(
       .notNull()
       .references(() => group.id, { onDelete: "cascade" }),
   },
-  (t) => [primaryKey({ columns: [t.wishId, t.groupId] })],
+  (t) => [primaryKey({ columns: [t.wishId, t.groupId] }), index("wish_visibility_group_idx").on(t.groupId)],
 );
 
 /**
@@ -431,6 +439,7 @@ export const event = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    index("event_group_idx").on(t.groupId),
     check(
       "event_budget_range",
       sql`${t.budgetMinCents} IS NULL OR ${t.budgetMaxCents} IS NULL OR ${t.budgetMinCents} <= ${t.budgetMaxCents}`,

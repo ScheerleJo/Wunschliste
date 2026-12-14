@@ -8,6 +8,7 @@ import { PurchasedToggle, confirmRelease, purchasedWarning } from "../components
 import { WishThumb } from "../components/WishThumb.tsx";
 import { ApiError, guestApi } from "../lib/api.ts";
 import { Icon, type IconName } from "../components/Icon.tsx";
+import { isFirstLoad, isGone } from "../lib/query.ts";
 
 /** Öffentliche Ansicht einer geteilten Wunschliste für Gäste ohne Konto */
 export function SharePage() {
@@ -15,8 +16,8 @@ export function SharePage() {
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const view = useQuery({ queryKey: ["share", token], queryFn: () => guestApi.view(token), retry: false });
 
-  if (view.isPending) return <Spinner />;
-  if (view.isError || !view.data) {
+  if (isFirstLoad(view)) return <Spinner />;
+  if (isGone(view) || !view.data) {
     const msg = view.error instanceof ApiError && view.error.status === 403 ? view.error.message : "Dieser Link ist ungültig oder wurde zurückgezogen.";
     return (
       <Shell>

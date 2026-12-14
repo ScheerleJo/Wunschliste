@@ -29,6 +29,7 @@ try {
     html: `<p>Hallo! Wenn du das liest, funktioniert der Mailversand von <b>${APP_NAME}</b>. 🎄</p>`,
   });
   console.log(`\n✅ Testmail an ${to} verschickt. Schau auch im Spam-Ordner nach.`);
+  process.exit(0); // Verbindungspool offen lassen würde das Skript sonst nicht beenden
 } catch {
   console.error("❌ Testmail nicht verschickt (Grund siehe oben).");
   process.exit(1);

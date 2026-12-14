@@ -8,6 +8,7 @@ import { IdeasPanel } from "../components/IdeasPanel.tsx";
 import { Alert, Button, Card, Field, Spinner } from "../components/ui.tsx";
 import { accountApi } from "../lib/api.ts";
 import { authClient, authErrorMessage } from "../lib/auth-client.ts";
+import { isFirstLoad } from "../lib/query.ts";
 
 type Tab = "ideen" | "einstellungen";
 
@@ -58,7 +59,7 @@ function SettingsPanel() {
   const linkConfirmed = params.get("adresse") === "bestaetigt" && !linkError;
   const clear = () => setParams({ tab: "einstellungen" });
 
-  if (account.isPending) return <Spinner />;
+  if (isFirstLoad(account)) return <Spinner />;
   if (!account.data) return <Alert>Dein Konto konnte nicht geladen werden.</Alert>;
 
   return (

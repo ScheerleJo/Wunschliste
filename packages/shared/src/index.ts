@@ -5,8 +5,14 @@ import { z } from "zod";
 export const APP_NAME = "Wunschbaum";
 export const APP_TAGLINE = "Wünschen, schenken, pssst.";
 
+/** Header, mit dem der Client bei der Registrierung den Einladungs-Token mitschickt */
+export const INVITE_HEADER = "x-invite-token";
+/** Header für die Registrierung über einen Übergabelink (Kinderprofil) */
+export const HANDOVER_HEADER = "x-handover-token";
+
 export const signUpSchema = z.object({
-  name: z.string().trim().min(1, "Bitte gib deinen Namen an").max(80),
+  // gleiche Grenze wie beim Ändern des Namens in der Konto-Ansicht (nameSchema)
+  name: z.string().trim().min(1, "Bitte gib deinen Namen an").max(50, "Maximal 50 Zeichen"),
   email: z.email("Bitte gib eine gültige E-Mail-Adresse an"),
   password: z.string().min(8, "Das Passwort muss mindestens 8 Zeichen lang sein").max(128),
 });
@@ -307,6 +313,11 @@ export const purchasedSchema = z.object({ purchased: z.boolean() });
  * deleted (vom Wünschenden gelöscht), no_access (Liste nicht mehr sichtbar)
  */
 export type MyReservationState = "ok" | "changed" | "archived" | "deleted" | "no_access";
+
+/** Anzahl der eigenen Reservierungen mit Hinweis (geändert, archiviert, gelöscht, kein Zugriff) */
+export interface ReservationNoticesDto {
+  count: number;
+}
 
 export interface MyReservationDto {
   wishId: string;

@@ -94,7 +94,7 @@ Alle Endpunkte liegen unter `/api` und brauchen (außer Auth, Health und Vorscha
 | Einladungen | `GET/POST /groups/:id/invites`, `DELETE /groups/:id/invites/:inviteId`, `GET /invites/:token`, `POST /invites/:token/accept` |
 | Wünsche (Besitzer) | `GET/POST /profiles/:id/wishes`, `PUT /profiles/:id/wishes/order`, `GET /profiles/:id/groups`, `PATCH/DELETE /wishes/:id`, `POST /wishes/:id/archive`, `POST /wishes/:id/restore` |
 | Bilder | `POST /wishes/:id/images` (multipart, Feld `file`), `DELETE /wishes/:id/images/:imageId`, `GET /images/:id`, `GET /images/:id/thumb` |
-| Reservierungen | `GET /profiles/:id/list`, `POST/DELETE /wishes/:id/reserve`, `GET /reservations`, `POST /reservations/:wishId/acknowledge` |
+| Reservierungen | `GET /profiles/:id/list`, `POST/DELETE /wishes/:id/reserve`, `GET /reservations`, `GET /reservations/notices` (Zahl für das Badge), `POST /reservations/:wishId/acknowledge` |
 | Kinder | `POST /children`, `GET/PATCH/DELETE /children/:id`, `…/guardians`, `…/guardian-candidates`, `…/groups`, `…/handover`, `GET /handover/:token`, `POST /handover/:token/accept` |
 | Haushalte | `GET/POST /groups/:id/households`, `PUT/DELETE /households/:id` |
 | Teilen (Besitzer) | `GET/POST /profiles/:id/shares`, `DELETE /shares/:id` |
@@ -147,5 +147,5 @@ pnpm typecheck
 ## Konventionen
 
 - Oberfläche, Fehlermeldungen und Kommentare auf **Deutsch**.
-- Imports innerhalb der API mit Endung `.ts` (läuft direkt mit `tsx`, ohne Build-Schritt).
+- Imports innerhalb der API mit Endung `.ts`: Node (ab 22.18) führt die Dateien direkt aus, ohne Build-Schritt. Deshalb nur TypeScript, das sich einfach entfernen lässt (keine `enum`s, keine Parameter-Properties; `erasableSyntaxOnly` prüft das). In der Entwicklung startet `tsx watch` (Neustart bei Änderungen).
 - Keine Geheimnisse im Code. Alles Konfigurierbare steht in `.env`, dokumentiert in `.env.example`.

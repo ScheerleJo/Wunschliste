@@ -8,7 +8,7 @@ import { env } from "../env.ts";
 
 const sign = (payload: string) => createHmac("sha256", `${env.authSecret}:unsubscribe`).update(payload).digest("base64url");
 
-export function unsubscribeToken(userId: string, setting: MailSetting): string {
+function unsubscribeToken(userId: string, setting: MailSetting): string {
   const payload = Buffer.from(`${userId}:${setting}`).toString("base64url");
   return `${payload}.${sign(payload)}`;
 }

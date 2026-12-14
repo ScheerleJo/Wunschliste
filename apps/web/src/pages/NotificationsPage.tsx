@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Card, Spinner } from "../components/ui.tsx";
 import { notificationsApi } from "../lib/api.ts";
 import { Icon } from "../components/Icon.tsx";
+import { isFirstLoad } from "../lib/query.ts";
 
 export function NotificationsPage() {
   const queryClient = useQueryClient();
@@ -13,7 +14,7 @@ export function NotificationsPage() {
   const remove = useMutation({ mutationFn: notificationsApi.remove, onSuccess: refresh });
   const removeAll = useMutation({ mutationFn: notificationsApi.removeAll, onSuccess: refresh });
 
-  if (list.isPending) return <Spinner />;
+  if (isFirstLoad(list)) return <Spinner />;
   const items = list.data?.items ?? [];
 
   return (

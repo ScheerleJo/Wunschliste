@@ -43,6 +43,7 @@ import type {
   InviteDto,
   InvitePreviewDto,
   RegistrationStatusDto,
+  ReservationNoticesDto,
 } from "@wunschliste/shared";
 
 export class ApiError extends Error {
@@ -54,7 +55,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     credentials: "include",
     ...init,
@@ -127,6 +128,7 @@ export const reservationsApi = {
   acknowledge: (wishId: string) => api(`/reservations/${wishId}/acknowledge`, json("POST")),
   setPurchased: (wishId: string, purchased: boolean) => api(`/reservations/${wishId}/purchased`, json("PUT", { purchased })),
   mine: () => api<MyReservationDto[]>("/reservations"),
+  notices: () => api<ReservationNoticesDto>("/reservations/notices"),
 };
 
 // ---- Kinderprofile ------------------------------------------------------------

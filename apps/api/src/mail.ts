@@ -9,6 +9,10 @@ const transport = env.smtp.host
       port: env.smtp.port,
       secure: env.smtp.port === 465, // 465 = TLS sofort, 587 = STARTTLS
       auth: env.smtp.user ? { user: env.smtp.user, pass: env.smtp.pass } : undefined,
+      // Verbindungen wiederverwenden: Benachrichtigungen an viele Empfänger öffnen sonst je Mail eine eigene
+      // SMTP-Verbindung gleichzeitig, was manche Anbieter drosseln oder ablehnen.
+      pool: true,
+      maxConnections: 2,
     })
   : null;
 
@@ -35,7 +39,7 @@ export interface Mail {
 }
 
 /** Übersetzt typische SMTP-Fehler in einen konkreten Hinweis, was in der .env zu ändern ist. */
-export function explainMailError(err: unknown): string {
+function explainMailError(err: unknown): string {
   const e = err as { code?: string; responseCode?: number; response?: string; command?: string; message?: string };
   const text = `${e.response ?? ""} ${e.message ?? ""}`.toLowerCase();
   const from = emailOf(mailFrom);
@@ -125,10 +129,10 @@ export function notificationMail(opts: {
     subject,
     text: `${intro}${button ? `\n\n${button.text}: ${button.url}` : ""}\n\n${APP_NAME}\n\n--\n${footerText}`,
     html: `<p>${escapeHtml(intro).replace(/\n/g, "<br>")}</p>
-${button ? `<p><a href="${button.url}" style="display:inline-block;padding:10px 18px;background:#b91c1c;color:#fff;border-radius:8px;text-decoration:none">${escapeHtml(button.text)}</a></p>` : ""}
+${button ? `<p><a href="${escapeHtml(button.url)}" style="display:inline-block;padding:10px 18px;background:#b91c1c;color:#fff;border-radius:8px;text-decoration:none">${escapeHtml(button.text)}</a></p>` : ""}
 <p style="color:#999;font-size:12px">🎄 ${APP_NAME}</p>
 <p style="color:#999;font-size:12px">Du bekommst diese Mail wegen deiner Einstellung „${escapeHtml(unsubscribe.label)}“.<br>
-<a href="${unsubscribe.pageUrl}" style="color:#999">Diese Mails abbestellen</a> · <a href="${env.appUrl}/konto?tab=einstellungen" style="color:#999">Alle Mail-Einstellungen</a></p>`,
+<a href="${escapeHtml(unsubscribe.pageUrl)}" style="color:#999">Diese Mails abbestellen</a> · <a href="${env.appUrl}/konto?tab=einstellungen" style="color:#999">Alle Mail-Einstellungen</a></p>`,
     headers: {
       "List-Unsubscribe": `<${unsubscribe.oneClickUrl}>`,
       "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
@@ -136,15 +140,19 @@ ${button ? `<p><a href="${button.url}" style="display:inline-block;padding:10px 
   };
 }
 
-/** Einfache Mail mit einem Button-Link */
+/**
+ * Einfache Mail mit einem Button-Link. Alle Texte werden maskiert: Sie enthalten Namen, die Benutzer selbst
+ * vergeben (Konto, Gruppe, Kind), und dürfen kein HTML (z. B. fremde Links) in die Mail bringen.
+ */
 export function linkMail(to: string, subject: string, intro: string, buttonText: string, url: string): Mail {
+  const safeUrl = escapeHtml(url);
   return {
     to,
     subject,
     text: `${intro}\n\n${buttonText}: ${url}\n\nWenn du das nicht angefordert hast, kannst du diese Mail ignorieren.\n\n${APP_NAME}`,
-    html: `<p>${intro}</p>
-<p><a href="${url}" style="display:inline-block;padding:10px 18px;background:#b91c1c;color:#fff;border-radius:8px;text-decoration:none">${buttonText}</a></p>
-<p style="color:#666;font-size:13px">Falls der Button nicht funktioniert: ${url}<br>Wenn du das nicht angefordert hast, kannst du diese Mail ignorieren.</p>
+    html: `<p>${escapeHtml(intro)}</p>
+<p><a href="${safeUrl}" style="display:inline-block;padding:10px 18px;background:#b91c1c;color:#fff;border-radius:8px;text-decoration:none">${escapeHtml(buttonText)}</a></p>
+<p style="color:#666;font-size:13px">Falls der Button nicht funktioniert: ${safeUrl}<br>Wenn du das nicht angefordert hast, kannst du diese Mail ignorieren.</p>
 <p style="color:#999;font-size:12px">🎄 ${APP_NAME}</p>`,
   };
 }

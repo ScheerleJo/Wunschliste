@@ -16,8 +16,9 @@ const navItems = [
 export function AppLayout() {
   const { data: me } = useMe();
   // Anzahl Reservierungen mit Hinweis (geändert/gelöscht/archiviert/kein Zugriff)
-  const reservations = useQuery({ queryKey: ["reservations"], queryFn: reservationsApi.mine, refetchInterval: 60_000 });
-  const noticeCount = reservations.data?.filter((r) => r.state !== "ok").length ?? 0;
+  // Eigener, schlanker Abruf nur für die Zahl; "reservations" als Präfix, damit Änderungen ihn mit auffrischen
+  const notices = useQuery({ queryKey: ["reservations", "notices"], queryFn: reservationsApi.notices, refetchInterval: 60_000 });
+  const noticeCount = notices.data?.count ?? 0;
   const notifications = useQuery({ queryKey: ["notifications"], queryFn: notificationsApi.list, refetchInterval: 60_000 });
   const unread = notifications.data?.unread ?? 0;
   const badge = (to: string) =>

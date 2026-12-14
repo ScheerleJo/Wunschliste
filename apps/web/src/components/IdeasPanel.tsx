@@ -6,6 +6,7 @@ import { linkHost } from "../lib/format.ts";
 import { ideasApi } from "../lib/api.ts";
 import { Icon } from "./Icon.tsx";
 import { Alert, Button, Card, Field, Spinner, TextArea } from "./ui.tsx";
+import { isFirstLoad } from "../lib/query.ts";
 
 const selectClass =
   "block w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100";
@@ -29,7 +30,7 @@ export function IdeasPanel() {
       return next;
     });
 
-  if (people.isPending) return <Spinner />;
+  if (isFirstLoad(people)) return <Spinner />;
   const all = people.data ?? [];
   const selected = all.find((p) => p.profileId === person) ?? null;
   const open = (ideas.data ?? []).filter((i) => !i.givenAt);

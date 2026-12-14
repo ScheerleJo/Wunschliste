@@ -1,7 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    // Die API läuft ohne Build direkt mit Node (Type-Stripping): nur entfernbare TypeScript-Syntax
+    "erasableSyntaxOnly": true
   },
   "include": ["src", "test", "drizzle.config.ts", "vitest.config.ts"]
 }

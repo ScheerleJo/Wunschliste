@@ -9,6 +9,7 @@ import { APP_NAME, type AdminGroupDto, type AdminUserDto } from "@wunschliste/sh
 import { Alert, Badge, Button, Card, Field, Spinner } from "../components/ui.tsx";
 import { adminApi, ApiError } from "../lib/api.ts";
 import { Icon } from "../components/Icon.tsx";
+import { isFirstLoad } from "../lib/query.ts";
 
 const tabs = [
   ["uebersicht", "Übersicht"],
@@ -30,8 +31,8 @@ const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("de-
 
 export function AdminPage() {
   const me = useQuery({ queryKey: ["admin", "me"], queryFn: adminApi.me, retry: false });
-  if (me.isPending) return <Spinner />;
-  if (me.isError) return <AdminLogin />;
+  if (isFirstLoad(me)) return <Spinner />;
+  if (!me.data) return <AdminLogin />;
   return <AdminShell email={me.data.email} />;
 }
 
