@@ -1,7 +1,7 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { asc, inArray } from "drizzle-orm";
-import sharp from "sharp";
+import sharp, { type Metadata, type OutputInfo } from "sharp";
 import type { WishImageDto } from "@wunschliste/shared";
 import { db } from "../db/index.ts";
 import { wishImage } from "../db/schema.ts";
@@ -29,7 +29,7 @@ export class InvalidImageError extends Error {}
  * - Metadaten (GPS-Position, Kamera, …) werden dabei entfernt
  */
 export async function processAndStore(wishId: string, imageId: string, input: Buffer) {
-  let meta: sharp.Metadata;
+  let meta: Metadata;
   try {
     meta = await sharp(input).metadata();
   } catch {
@@ -40,7 +40,7 @@ export async function processAndStore(wishId: string, imageId: string, input: Bu
   }
 
   const base = sharp(input, { failOn: "error", limitInputPixels: 80_000_000 }).rotate();
-  let full: { data: Buffer; info: sharp.OutputInfo };
+  let full: { data: Buffer; info: OutputInfo };
   let thumb: Buffer;
   try {
     full = await base
