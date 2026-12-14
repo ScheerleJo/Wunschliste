@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { app } from "../src/app.ts";
 import { db } from "../src/db/index.ts";
 import { profileHandover } from "../src/db/schema.ts";
+import { MAX_HANDOVER_MAILS_PER_DAY } from "../src/services/mail-limits.ts";
 import { call, createUser, resetDb, type TestUser } from "./helpers.ts";
 
 let mama: TestUser, papa: TestUser, oma: TestUser, fremd: TestUser;
@@ -162,6 +163,14 @@ describe("Übergabe an ein eigenes Konto", () => {
     expect(me.profile.id).toBe(id);
     expect((await call(emil, "GET", `/profiles/${id}/wishes`)).body.map((x: any) => x.title).sort()).toEqual(["Bagger", "Skateboard"]);
     expect((await call(emil, "GET", "/groups")).body).toEqual([expect.objectContaining({ name: "Freunde", myRole: "admin" })]);
+  });
+
+  it("Übergabe-Mails sind pro Tag begrenzt", async () => {
+    const id = await newChild();
+    for (let i = 0; i < MAX_HANDOVER_MAILS_PER_DAY; i++) {
+      expect((await call(mama, "POST", `/children/${id}/handover`, { email: `emil${i}@example.com` })).status).toBe(201);
+    }
+    expect((await call(mama, "POST", `/children/${id}/handover`, { email: "zuviel@example.com" })).status).toBe(429);
   });
 
   it("neuer Link macht den alten ungültig; Abbrechen möglich", async () => {

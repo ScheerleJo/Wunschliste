@@ -22,7 +22,7 @@ const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) =>
 const COOKIE = "wb_admin";
 const SESSION_HOURS = 12;
 /** Inaktivität bis zur Abmeldung (Anzeige im Browser: 10 Minuten, Server: 1 Minute Puffer) */
-export const ADMIN_IDLE_MINUTES = 11;
+const ADMIN_IDLE_MINUTES = 11;
 const idleExpiry = (createdAt: Date) =>
   new Date(Math.min(Date.now() + ADMIN_IDLE_MINUTES * 60_000, createdAt.getTime() + SESSION_HOURS * 3600_000));
 export const MIN_ADMIN_PASSWORD = 12;
