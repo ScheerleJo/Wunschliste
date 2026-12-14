@@ -3,15 +3,16 @@ import { z } from "zod";
 
 /** Name der App. Zentral hier ändern, wird in Web-App, Mails und Seitentitel verwendet. */
 export const APP_NAME = "Wunschbaum";
+export const APP_TAGLINE = "Wünschen, schenken, pssst.";
 
 /** Header, mit dem der Client bei der Registrierung den Einladungs-Token mitschickt */
 export const INVITE_HEADER = "x-invite-token";
 /** Header für die Registrierung über einen Übergabelink (Kinderprofil) */
 export const HANDOVER_HEADER = "x-handover-token";
-export const APP_TAGLINE = "Wünschen, schenken, pssst.";
 
 export const signUpSchema = z.object({
-  name: z.string().trim().min(1, "Bitte gib deinen Namen an").max(80),
+  // gleiche Grenze wie beim Ändern des Namens in der Konto-Ansicht (nameSchema)
+  name: z.string().trim().min(1, "Bitte gib deinen Namen an").max(50, "Maximal 50 Zeichen"),
   email: z.email("Bitte gib eine gültige E-Mail-Adresse an"),
   password: z.string().min(8, "Das Passwort muss mindestens 8 Zeichen lang sein").max(128),
 });

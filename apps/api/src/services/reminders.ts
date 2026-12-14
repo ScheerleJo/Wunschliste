@@ -160,7 +160,8 @@ async function birthdayReminders(today: Ymd) {
     if (!b) continue;
     const next = nextBirthday(today, b.month, b.day);
     const days = daysBetween(today, next);
-    if (days < 1) continue;
+    // Nur wenn bald eine Erinnerung fällig ist, weiter abfragen (der Job läuft stündlich für alle Profile)
+    if (days < 1 || days > Math.max(BIRTHDAY_SELF_DAYS, BIRTHDAY_GROUP_DAYS)) continue;
     const own = !!p.userId;
     const date = formatBirthday({ ...b, year: null });
     // Geburtstagskind bzw. Erziehungsberechtigte: Liste füllen

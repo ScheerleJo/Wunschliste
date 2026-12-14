@@ -9,6 +9,10 @@ const transport = env.smtp.host
       port: env.smtp.port,
       secure: env.smtp.port === 465, // 465 = TLS sofort, 587 = STARTTLS
       auth: env.smtp.user ? { user: env.smtp.user, pass: env.smtp.pass } : undefined,
+      // Verbindungen wiederverwenden: Benachrichtigungen an viele Empfänger öffnen sonst je Mail eine eigene
+      // SMTP-Verbindung gleichzeitig, was manche Anbieter drosseln oder ablehnen.
+      pool: true,
+      maxConnections: 2,
     })
   : null;
 

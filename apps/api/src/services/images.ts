@@ -28,7 +28,31 @@ export class InvalidImageError extends Error {}
  * - nach EXIF ausrichten, auf max. 1600 px verkleinern, als WebP speichern
  * - Metadaten (GPS-Position, Kamera, …) werden dabei entfernt
  */
-export async function processAndStore(wishId: string, imageId: string, input: Buffer) {
+export function processAndStore(wishId: string, imageId: string, input: Buffer) {
+  return withProcessingSlot(() => processAndStoreNow(wishId, imageId, input));
+}
+
+/**
+ * Große Fotos brauchen beim Verkleinern viel Arbeitsspeicher (bis zu mehrere hundert MB). Damit viele gleichzeitige
+ * Uploads den Server nicht überlasten, werden höchstens MAX_PARALLEL Bilder gleichzeitig verarbeitet, der Rest wartet.
+ */
+const MAX_PARALLEL = 2;
+let running = 0;
+const waiting: (() => void)[] = [];
+
+async function withProcessingSlot<T>(task: () => Promise<T>): Promise<T> {
+  if (running >= MAX_PARALLEL) await new Promise<void>((resolve) => waiting.push(resolve));
+  else running++;
+  try {
+    return await task();
+  } finally {
+    const next = waiting.shift();
+    if (next) next(); // Platz direkt weitergeben, running bleibt gleich
+    else running--;
+  }
+}
+
+async function processAndStoreNow(wishId: string, imageId: string, input: Buffer) {
   let meta: Metadata;
   try {
     meta = await sharp(input).metadata();

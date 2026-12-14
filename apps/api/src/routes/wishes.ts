@@ -204,13 +204,12 @@ wishRoutes.put("/profiles/:profileId/wishes/order", async (c) => {
   const profileId = c.req.param("profileId");
   await requireManageProfile(u.id, profileId);
   const { ids } = await parseJson(c, reorderSchema);
-  await db.transaction(async (tx) => {
-    for (const [i, id] of ids.entries()) {
-      await tx
-        .update(wish)
-        .set({ sortOrder: i, updatedAt: sql`${wish.updatedAt}` }) // Umsortieren zählt nicht als Änderung
-        .where(and(eq(wish.id, id), eq(wish.profileId, profileId)));
-    }
-  });
+  if (ids.length > 0) {
+    // Eine Abfrage für alle Wünsche; updated_at bleibt unverändert (Umsortieren zählt nicht als Änderung)
+    await db.execute(sql`
+      UPDATE ${wish} SET sort_order = o.ord - 1
+      FROM unnest(${sql.param(ids)}::text[]) WITH ORDINALITY AS o(id, ord)
+      WHERE ${wish.id} = o.id AND ${wish.profileId} = ${profileId}`);
+  }
   return c.json({ ok: true });
 });

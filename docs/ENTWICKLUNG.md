@@ -147,5 +147,5 @@ pnpm typecheck
 ## Konventionen
 
 - Oberfläche, Fehlermeldungen und Kommentare auf **Deutsch**.
-- Imports innerhalb der API mit Endung `.ts` (läuft direkt mit `tsx`, ohne Build-Schritt).
+- Imports innerhalb der API mit Endung `.ts`: Node (ab 22.18) führt die Dateien direkt aus, ohne Build-Schritt. Deshalb nur TypeScript, das sich einfach entfernen lässt (keine `enum`s, keine Parameter-Properties; `erasableSyntaxOnly` prüft das). In der Entwicklung startet `tsx watch` (Neustart bei Änderungen).
 - Keine Geheimnisse im Code. Alles Konfigurierbare steht in `.env`, dokumentiert in `.env.example`.

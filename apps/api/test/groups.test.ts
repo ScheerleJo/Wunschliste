@@ -149,7 +149,7 @@ describe("Herkunftsprüfung (CSRF)", () => {
 });
 
 describe("Registrierung nur mit Einladung", () => {
-  async function signUp(email: string, token?: string) {
+  async function signUp(email: string, token?: string, name = "Neu") {
     const res = await app.request("/api/auth/sign-up/email", {
       method: "POST",
       headers: {
@@ -157,10 +157,17 @@ describe("Registrierung nur mit Einladung", () => {
         Origin: "http://localhost:5173",
         ...(token ? { "x-invite-token": token } : {}),
       },
-      body: JSON.stringify({ name: "Neu", email, password: "sicheres-passwort" }),
+      body: JSON.stringify({ name, email, password: "sicheres-passwort" }),
     });
     return { status: res.status, body: (await res.json()) as any };
   }
+
+  it("zu langer Name wird abgelehnt", async () => {
+    const id = await createGroup(anna);
+    const inv = await call(anna, "POST", `/groups/${id}/invites`, {});
+    const res = await signUp("lang@example.com", inv.body.url.split("/").pop(), "x".repeat(51));
+    expect(res.status).toBe(400);
+  });
 
   it("ohne Einladung abgelehnt", async () => {
     const res = await signUp("neu@example.com");
