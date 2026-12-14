@@ -45,6 +45,13 @@ server.route("/", api);
 const webDist = fileURLToPath(new URL("../../web/dist", import.meta.url));
 if (existsSync(webDist)) {
   const indexHtml = await readFile(`${webDist}/index.html`, "utf8");
+  // Gehashte Dateien unter /assets ändern sich nie; alles andere (v. a. index.html) immer neu prüfen,
+  // damit Safari bzw. die Homescreen-App nach einem Deploy nicht mit einer alten Version weiterläuft.
+  server.use("/*", async (c, next) => {
+    await next();
+    if (c.req.path.startsWith("/api/") || c.res.headers.has("Cache-Control")) return;
+    c.res.headers.set("Cache-Control", c.req.path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache");
+  });
   server.use("/*", serveStatic({ root: webDist }));
   // SPA-Fallback: alle unbekannten Pfade (außer /api) bekommen die index.html
   server.get("*", (c) => (c.req.path.startsWith("/api/") ? c.notFound() : c.html(indexHtml)));
