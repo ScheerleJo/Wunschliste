@@ -110,8 +110,11 @@ export type ButtonSize = "md" | "sm";
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary: "bg-brand-700 text-white hover:bg-brand-800 disabled:bg-stone-200 disabled:text-stone-400",
-  secondary: "border border-stone-300 bg-white text-stone-800 hover:bg-stone-50 disabled:text-stone-400 disabled:hover:bg-white",
-  ghost: "text-stone-600 hover:bg-stone-100 hover:text-stone-900 disabled:text-stone-300 disabled:hover:bg-transparent",
+  // Icons in Sekundär- und Ghost-Buttons in Markenfarbe, damit die Oberfläche nicht grau wirkt
+  secondary:
+    "border border-stone-300 bg-white text-stone-800 hover:border-brand-200 hover:bg-brand-50/50 disabled:text-stone-400 disabled:hover:border-stone-300 disabled:hover:bg-white [&_svg]:text-brand-600 disabled:[&_svg]:text-stone-300",
+  ghost:
+    "text-stone-700 hover:bg-brand-50/60 hover:text-stone-900 disabled:text-stone-300 disabled:hover:bg-transparent [&_svg]:text-brand-600 disabled:[&_svg]:text-stone-300",
   danger: "border border-danger-200 bg-white text-danger-700 hover:bg-danger-50 disabled:opacity-50",
   /** Löschen als leise Nebenaktion (z. B. in Aktionsleisten von Karten) */
   dangerGhost: "text-danger-700 hover:bg-danger-50 disabled:opacity-50",
@@ -334,7 +337,7 @@ export function Tabs<T extends string>({
   tabs: { value: T; label: ReactNode; icon?: IconName }[];
 }) {
   return (
-    <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-stone-200 text-sm">
+    <div role="tablist" className="flex gap-1 border-b border-stone-200 text-sm">
       {tabs.map((t) => (
         <button
           key={t.value}
@@ -342,7 +345,7 @@ export function Tabs<T extends string>({
           role="tab"
           aria-selected={value === t.value}
           onClick={() => onChange(t.value)}
-          className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 font-medium ${
+          className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2.5 font-medium whitespace-nowrap ${
             value === t.value ? "border-brand-700 text-brand-700" : "border-transparent text-stone-500 hover:text-stone-800"
           }`}
         >
@@ -370,8 +373,8 @@ export function Chip({
         active
           ? "bg-brand-700 text-white"
           : dashed
-            ? "border border-dashed border-stone-300 text-stone-600 hover:border-stone-400 hover:text-stone-900"
-            : "border border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
+            ? "border border-dashed border-stone-300 text-stone-600 hover:border-brand-200 hover:text-stone-900 [&_svg]:text-brand-600"
+            : "border border-stone-300 bg-white text-stone-700 hover:bg-brand-50/50 [&_svg]:text-brand-600"
       } ${className}`}
       {...props}
     />

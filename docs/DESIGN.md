@@ -11,9 +11,11 @@ Alle Bausteine stehen in `apps/web/src/components/ui.tsx` und `components/Dialog
 | `success` (Grün) | positiv | „Von dir reserviert“, „Du nimmst teil“, „Verfügbar“, gespeichert |
 | `warning` (Amber) | Hinweis | „geändert“, „Noch nicht ausgelost“, „Kind“, nur für bestimmte Gruppen |
 | `danger` (Rot) | Löschen, Fehler | nur über `variant="danger"`/`"dangerGhost"`, `Alert`, Feldfehler |
-| `stone` (Grau) | Text, Rahmen, Fokus, neutrale Etiketten | Rollen („Admin“, „Du“), Meta-Text |
+| `stone` (Grau) | Text, Rahmen, Fokus, neutrale Etiketten | Rollen („Du“), Meta-Text; „Admin“ ist `brand` |
 
 Fokus ist neutral (dunkler Rahmen + grauer Ring), damit er nicht wie ein Fehler aussieht.
+Icons in Sekundär- und Ghost-Buttons, Chips und Link-Chips sind in Markenfarbe, damit die App warm und nicht grau wirkt;
+der Text bleibt dunkel. Löschen erkennt man am roten Text (`dangerGhost`/`danger`).
 
 ## Bausteine
 

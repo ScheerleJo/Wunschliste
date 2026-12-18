@@ -164,7 +164,7 @@ function MemberRow({ groupId, member, canManage }: { groupId: string; member: Gr
               {member.displayName}
             </Link>
             {member.isMe && <Badge>Du</Badge>}
-            {member.role === "admin" && <Badge>Admin</Badge>}
+            {member.role === "admin" && <Badge tone="brand">Admin</Badge>}
             {member.managed && <Badge tone="warning">Kind</Badge>}
           </div>
           <div className="-ml-2.5 flex flex-wrap items-center gap-1 sm:ml-0">

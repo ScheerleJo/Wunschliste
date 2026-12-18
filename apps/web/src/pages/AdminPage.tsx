@@ -389,7 +389,7 @@ function GroupCard({ g, people, run }: { g: AdminGroupDto; people: { profileId: 
         {g.members.map((m) => (
           <li key={m.profileId} className="flex flex-wrap items-center gap-2 py-1.5">
             <span className="flex-1">
-              {m.displayName} {m.role === "admin" && <Badge>Admin</Badge>} {m.managed && <Badge tone="warning">Kind</Badge>}
+              {m.displayName} {m.role === "admin" && <Badge tone="brand">Admin</Badge>} {m.managed && <Badge tone="warning">Kind</Badge>}
             </span>
             {!m.managed && (
               <Button variant="ghost" size="sm" onClick={() => run(() => adminApi.setMember(g.id, m.profileId, m.role === "admin" ? "member" : "admin"))}>

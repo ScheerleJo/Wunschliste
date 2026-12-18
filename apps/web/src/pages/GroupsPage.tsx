@@ -43,7 +43,7 @@ export function GroupsPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <h2 className="font-semibold">{g.name}</h2>
-                    {g.myRole === "admin" && <Badge>Admin</Badge>}
+                    {g.myRole === "admin" && <Badge tone="brand">Admin</Badge>}
                   </div>
                   {g.description && <p className="mt-1 line-clamp-2 text-sm text-stone-600">{g.description}</p>}
                   <p className="mt-2 text-sm text-stone-500">
