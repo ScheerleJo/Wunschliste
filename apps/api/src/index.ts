@@ -40,6 +40,13 @@ try {
 }
 
 const server = new Hono();
+// Logo und App-Icons dürfen auch von fremden Seiten geladen werden (z. B. als Icon in einem Dashboard wie Glance).
+// Muss vor secureHeaders stehen, damit es dessen Standard „Cross-Origin-Resource-Policy: same-origin“ überschreibt.
+const PUBLIC_ICONS = new Set(["/favicon.svg", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png"]);
+server.use("*", async (c, next) => {
+  await next();
+  if (PUBLIC_ICONS.has(c.req.path)) c.res.headers.set("Cross-Origin-Resource-Policy", "cross-origin");
+});
 // Sicherheits-Header für App und API: kein Einbetten in fremde Seiten (Clickjacking), keine fremden Skripte,
 // keine Adressen mit Tokens im Referer an verlinkte Shops.
 server.use(
