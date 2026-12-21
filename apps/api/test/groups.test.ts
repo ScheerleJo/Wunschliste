@@ -48,15 +48,43 @@ describe("Gruppen", () => {
     expect(detail.body.members.map((m: any) => m.displayName)).toEqual(["Anna", "Ben"]);
   });
 
-  it("Nur Admins dürfen einladen, umbenennen und Mitglieder entfernen", async () => {
+  it("Nur Admins dürfen umbenennen und Mitglieder entfernen", async () => {
     const id = await createGroup(anna);
     await inviteAndJoin(anna, id, ben);
     await inviteAndJoin(anna, id, cara);
-    expect((await call(ben, "POST", `/groups/${id}/invites`, {})).status).toBe(403);
     expect((await call(ben, "PATCH", `/groups/${id}`, { name: "Neu" })).status).toBe(403);
     const caraProfile = (await call(cara, "GET", "/me")).body.profile.id;
     expect((await call(ben, "DELETE", `/groups/${id}/members/${caraProfile}`)).status).toBe(403);
     expect((await call(anna, "DELETE", `/groups/${id}/members/${caraProfile}`)).status).toBe(200);
+  });
+
+  it("Jedes Mitglied darf einladen und eigene Einladungen zurückziehen", async () => {
+    const id = await createGroup(anna);
+    await inviteAndJoin(anna, id, ben);
+    const annaInv = await call(anna, "POST", `/groups/${id}/invites`, {});
+    const benInv = await call(ben, "POST", `/groups/${id}/invites`, {});
+    expect(benInv.status).toBe(201);
+    expect(benInv.body.canRevoke).toBe(true);
+
+    // Über Bens Link kommt Cara in die Gruppe
+    const token = benInv.body.url.split("/").pop();
+    expect((await call(cara, "POST", `/invites/${token}/accept`)).status).toBe(200);
+
+    const list = await call(ben, "GET", `/groups/${id}/invites`);
+    expect(list.status).toBe(200);
+    const byId = Object.fromEntries(list.body.map((i: any) => [i.id, i.canRevoke]));
+    expect(byId[annaInv.body.id]).toBe(false);
+    expect(byId[benInv.body.id]).toBe(true);
+
+    // Fremde Einladung darf Ben nicht zurückziehen, Anna (Admin) schon
+    expect((await call(ben, "DELETE", `/groups/${id}/invites/${annaInv.body.id}`)).status).toBe(403);
+    expect((await call(ben, "DELETE", `/groups/${id}/invites/${benInv.body.id}`)).status).toBe(200);
+    const annaList = await call(anna, "GET", `/groups/${id}/invites`);
+    expect(annaList.body.every((i: any) => i.canRevoke)).toBe(true);
+
+    // Nicht-Mitglieder dürfen weiterhin nichts
+    const dora = await createUser("Dora");
+    expect((await call(dora, "POST", `/groups/${id}/invites`, {})).status).toBe(404);
   });
 
   it("Der letzte Admin kann weder austreten noch herabgestuft werden", async () => {
