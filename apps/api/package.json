@@ -14,12 +14,12 @@
     "admin": "node --env-file-if-exists=../../.env src/admin-cli.ts"
   },
   "dependencies": {
-    "@hono/node-server": "^2.1.11",
+    "@hono/node-server": "^2.1.13",
     "@wunschliste/shared": "workspace:*",
-    "better-auth": "~1.7.30",
+    "better-auth": "~1.7.31",
     "drizzle-orm": "^0.45.4",
-    "hono": "^5.0.2",
-    "nodemailer": "^10.6.7",
+    "hono": "^5.0.4",
+    "nodemailer": "^10.6.10",
     "postgres": "^4.3.0",
     "sharp": "^0.35.6",
     "zod": "^4.6.7"
@@ -29,7 +29,7 @@
     "@types/nodemailer": "^8.0.2",
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.23.16",
-    "typescript": "~7.0.2",
+    "typescript": "~7.1.2",
     "vitest": "^5.1.2"
   }
 }
