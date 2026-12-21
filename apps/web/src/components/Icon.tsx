@@ -13,6 +13,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
   faBagShopping as fadBagShopping,
+  faBell as fadBell,
   faBookmark as fadBookmark,
   faCakeCandles as fadCakeCandles,
   faCamera as fadCamera,
@@ -58,7 +59,7 @@ import {
   faUserSecret as fasUserSecret,
   faXmark as fasXmark,
 } from "@fortawesome/pro-solid-svg-icons";
-import { faBell as farBell, faFaceSmile as farFaceSmile } from "@fortawesome/pro-regular-svg-icons";
+import { faFaceSmile as farFaceSmile } from "@fortawesome/pro-regular-svg-icons";
 
 const icons = {
   /** Hinzufügen, Neu anlegen */
@@ -102,7 +103,7 @@ const icons = {
   /** Events */
   events: fadTreeChristmas,
   /** Benachrichtigungen */
-  bell: farBell,
+  bell: fadBell,
   /** Budget */
   budget: fasEuroSign,
   /** leere Wunschliste (bei anderen) */
