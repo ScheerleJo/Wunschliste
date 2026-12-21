@@ -169,7 +169,7 @@ function EveryoneList({ event }: { event: EventDetailDto }) {
               <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2 font-medium">
                 {p.displayName} {p.managed && <Badge tone="warning">Kind</Badge>}
               </span>
-              <span className="shrink-0 text-sm font-medium text-brand-700">Wunschliste <Icon name="forward" className="ml-1" /></span>
+              <span className="shrink-0 text-sm font-medium text-brand-700"><Icon name="gift" className="mr-1" />Wunschliste</span>
             </Link>
           </li>
         ))}

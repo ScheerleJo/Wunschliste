@@ -171,7 +171,7 @@ function MemberRow({ m }: { m: GroupMemberDto }) {
           {m.isMe && <Badge>Du</Badge>}
           {m.managed && <Badge tone="warning">Kind</Badge>}
         </span>
-        <span className="shrink-0 text-sm font-medium text-brand-700">{m.isMe ? "Meine Liste" : "Wunschliste"} <Icon name="forward" className="ml-1" /></span>
+        <span className="shrink-0 text-sm font-medium text-brand-700"><Icon name="gift" className="mr-1" />{m.isMe ? "Meine Liste" : "Wunschliste"}</span>
       </Link>
     </li>
   );
