@@ -24,7 +24,7 @@ export function PurchasedToggle({
       disabled={disabled}
       onClick={() => onChange(!purchased)}
       title={purchased ? "Klicken, um „gekauft“ zurückzunehmen" : "Nur du siehst diese Markierung"}
-      className={purchased ? "border-success-200! bg-success-50! text-success-800! hover:bg-success-50! [&_svg]:text-success-700!" : ""}
+      className={purchased ? "border-success-200! bg-success-50! text-success-800! hover:bg-success-50!" : ""}
     >
       {purchased ? `Gekauft am ${formatPurchaseDate(purchasedAt)}` : "Als gekauft markieren"}
     </Button>

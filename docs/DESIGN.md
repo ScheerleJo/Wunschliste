@@ -15,12 +15,11 @@ Alle Bausteine stehen in `apps/web/src/components/ui.tsx` und `components/Dialog
 | `stone` (Grau) | Text, Rahmen, Fokus, neutrale Etiketten | Rollen („Du“), Meta-Text; „Admin“ ist `brand` |
 
 Fokus ist neutral (dunkler Rahmen + grauer Ring), damit er nicht wie ein Fehler aussieht.
-Icons in Sekundär- und Ghost-Buttons, Chips und Link-Chips sind in Markenfarbe, damit die App warm und nicht grau wirkt;
-der Text bleibt dunkel. Löschen erkennt man am roten Text (`dangerGhost`/`danger`).
+Link-Chips und Links zu Wunschlisten (`brandGhost`) sind in Markenfarbe; Icons in normalen Sekundär- und Ghost-Buttons bleiben grau.
 
 ## Bausteine
 
-- **Button**: `variant` `primary` | `secondary` | `ghost` | `danger` | `dangerGhost`, `size` `md` (44 px, iPhone-tauglich) | `sm` (32 px),
+- **Button**: `variant` `primary` | `secondary` | `ghost` | `brandGhost` | `danger` | `dangerGhost`, `size` `md` (44 px, iPhone-tauglich) | `sm` (32 px),
   `icon` für ein Font-Awesome-Icon. Links im Button-Stil: `ButtonLink`; nur Icon: `IconButton`; Textlink: `TextButton`.
 - **Felder**: `Field`, `TextArea`, `Select` (eigener Pfeil), `Checkbox`, `Segmented` (Umschalter), `Tabs`, `Chip`.
   Immer 16 px Schrift, sonst zoomt Safari auf dem iPhone beim Antippen.

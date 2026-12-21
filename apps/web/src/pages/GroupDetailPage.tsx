@@ -168,7 +168,7 @@ function MemberRow({ groupId, member, canManage }: { groupId: string; member: Gr
             {member.managed && <Badge tone="warning">Kind</Badge>}
           </div>
           <div className="-ml-2.5 flex flex-wrap items-center gap-1 sm:ml-0">
-            <ButtonLink to={member.isMe ? "/liste" : `/liste/${member.profileId}`} variant="ghost" size="sm" icon="gift">
+            <ButtonLink to={member.isMe ? "/liste" : `/liste/${member.profileId}`} variant="brandGhost" size="sm" icon="gift">
               {member.isMe ? "Meine Liste" : "Wunschliste"}
             </ButtonLink>
             {member.managedByMe && (

@@ -105,16 +105,15 @@ export function EmptyState({ icon, title, children, action }: { icon?: IconName;
 
 // ---- Buttons --------------------------------------------------------------------
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "dangerGhost";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "brandGhost" | "danger" | "dangerGhost";
 export type ButtonSize = "md" | "sm";
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary: "bg-brand-700 text-white hover:bg-brand-800 disabled:bg-stone-200 disabled:text-stone-400",
-  // Icons in Sekundär- und Ghost-Buttons in Markenfarbe, damit die Oberfläche nicht grau wirkt
-  secondary:
-    "border border-stone-300 bg-white text-stone-800 hover:border-brand-200 hover:bg-brand-50/50 disabled:text-stone-400 disabled:hover:border-stone-300 disabled:hover:bg-white [&_svg]:text-brand-600 disabled:[&_svg]:text-stone-300",
-  ghost:
-    "text-stone-700 hover:bg-brand-50/60 hover:text-stone-900 disabled:text-stone-300 disabled:hover:bg-transparent [&_svg]:text-brand-600 disabled:[&_svg]:text-stone-300",
+  secondary: "border border-stone-300 bg-white text-stone-800 hover:bg-stone-50 disabled:text-stone-400 disabled:hover:bg-white",
+  ghost: "text-stone-600 hover:bg-stone-100 hover:text-stone-900 disabled:text-stone-300 disabled:hover:bg-transparent",
+  /** Link zu einer Wunschliste (z. B. in der Mitgliederliste): leise, aber in Markenfarbe */
+  brandGhost: "text-brand-700 hover:bg-brand-50 disabled:opacity-50",
   danger: "border border-danger-200 bg-white text-danger-700 hover:bg-danger-50 disabled:opacity-50",
   /** Löschen als leise Nebenaktion (z. B. in Aktionsleisten von Karten) */
   dangerGhost: "text-danger-700 hover:bg-danger-50 disabled:opacity-50",
@@ -373,8 +372,8 @@ export function Chip({
         active
           ? "bg-brand-700 text-white"
           : dashed
-            ? "border border-dashed border-stone-300 text-stone-600 hover:border-brand-200 hover:text-stone-900 [&_svg]:text-brand-600"
-            : "border border-stone-300 bg-white text-stone-700 hover:bg-brand-50/50 [&_svg]:text-brand-600"
+            ? "border border-dashed border-stone-300 text-stone-600 hover:border-stone-400 hover:text-stone-900"
+            : "border border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
       } ${className}`}
       {...props}
     />
