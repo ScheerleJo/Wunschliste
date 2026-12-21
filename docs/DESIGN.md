@@ -8,7 +8,8 @@ Alle Bausteine stehen in `apps/web/src/components/ui.tsx` und `components/Dialog
 | Token | Bedeutung | Beispiele |
 |---|---|---|
 | `brand` (Weihnachtsrot) | Marke, Hauptaktion, aktive Navigation | „Wunsch hinzufügen“, „Reservieren“, aktiver Reiter |
-| `success` (Grün) | positiv | „Von dir reserviert“, „Du nimmst teil“, „Verfügbar“, gespeichert |
+| `success` (Grün) | positiv | „Verfügbar“, „Du nimmst teil“, gespeichert |
+| `mine` (Orange, nur Badge) | eigene Reservierung | „Von dir reserviert“ (Karte mit orangem Rand); „Reserviert“ von anderen ist `brand` (rot) |
 | `warning` (Amber) | Hinweis | „geändert“, „Noch nicht ausgelost“, „Kind“, nur für bestimmte Gruppen |
 | `danger` (Rot) | Löschen, Fehler | nur über `variant="danger"`/`"dangerGhost"`, `Alert`, Feldfehler |
 | `stone` (Grau) | Text, Rahmen, Fokus, neutrale Etiketten | Rollen („Du“), Meta-Text; „Admin“ ist `brand` |

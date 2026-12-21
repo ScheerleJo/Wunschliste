@@ -6,9 +6,9 @@ import { Alert, Badge, Button, Card, TextButton } from "./ui.tsx";
 
 const statusBadge = {
   available: <Badge tone="success">Verfügbar</Badge>,
-  reserved: <Badge>Reserviert</Badge>,
+  reserved: <Badge tone="brand">Reserviert</Badge>,
   reserved_by_me: (
-    <Badge tone="success" icon="check">
+    <Badge tone="mine" icon="check">
       Von dir reserviert
     </Badge>
   ),
@@ -43,7 +43,7 @@ export function ViewWishCard({
   const mine = wish.reservation === "reserved_by_me";
 
   return (
-    <Card className={`${takenByOther ? "bg-stone-50 opacity-70" : ""} ${mine ? "border-success-200!" : ""}`}>
+    <Card className={`${takenByOther ? "bg-stone-50 opacity-70" : ""} ${mine ? "border-orange-200!" : ""}`}>
       <div className="flex gap-3">
         <WishThumb images={wish.images} title={wish.title} src={imageSrc} />
         <div className="min-w-0 flex-1">

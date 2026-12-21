@@ -383,9 +383,9 @@ export function Chip({
 
 // ---- Rückmeldungen ----------------------------------------------------------------
 
-export type Tone = "neutral" | "brand" | "success" | "warning" | "danger";
+export type Tone = "neutral" | "brand" | "success" | "warning" | "danger" | "mine";
 
-const alertStyles: Record<Exclude<Tone, "brand">, string> = {
+const alertStyles: Record<Exclude<Tone, "brand" | "mine">, string> = {
   neutral: "border-stone-200 bg-stone-50 text-stone-700",
   success: "border-success-200 bg-success-50 text-success-800",
   warning: "border-warning-200 bg-warning-50 text-warning-800",
@@ -404,7 +404,7 @@ export function Alert({
   children: ReactNode;
   className?: string;
 }) {
-  const tone = { error: "danger", success: "success", warning: "warning", info: "neutral" }[kind] as Exclude<Tone, "brand">;
+  const tone = { error: "danger", success: "success", warning: "warning", info: "neutral" }[kind] as Exclude<Tone, "brand" | "mine">;
   return (
     <div role={kind === "error" ? "alert" : undefined} className={`flex gap-2 rounded-xl border px-3 py-2.5 text-sm ${alertStyles[tone]} ${className}`}>
       {icon && <Icon name={icon} className="mt-0.5 shrink-0" />}
@@ -419,6 +419,8 @@ const badgeStyles: Record<Tone, string> = {
   success: "bg-success-50 text-success-700",
   warning: "bg-warning-50 text-warning-700",
   danger: "bg-danger-50 text-danger-700",
+  /** „Von dir reserviert“ (orange, damit es sich von „Verfügbar“ und „Reserviert“ abhebt) */
+  mine: "bg-orange-50 text-orange-700",
 };
 
 /**
