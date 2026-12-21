@@ -1,8 +1,7 @@
-import { Link } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Card, Spinner } from "../components/ui.tsx";
+import { Button, ButtonLink, Card, EmptyState, IconButton, PageHeader, Spinner } from "../components/ui.tsx";
+import { confirmDialog } from "../components/Dialog.tsx";
 import { notificationsApi } from "../lib/api.ts";
-import { Icon } from "../components/Icon.tsx";
 import { isFirstLoad } from "../lib/query.ts";
 
 export function NotificationsPage() {
@@ -19,67 +18,73 @@ export function NotificationsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Benachrichtigungen</h1>
-        <div className="flex flex-wrap gap-2">
-          {(list.data?.unread ?? 0) > 0 && (
-            <Button variant="secondary" onClick={() => readAll.mutate()}>
-              Alle als gelesen markieren
-            </Button>
-          )}
-          {items.length > 0 && (
-            <Button
-              variant="ghost"
-              disabled={removeAll.isPending}
-              onClick={() => confirm("Alle Benachrichtigungen löschen?") && removeAll.mutate()}
-            >
-              <Icon name="delete" />Alle löschen
-            </Button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Benachrichtigungen"
+        actions={
+          <>
+            {(list.data?.unread ?? 0) > 0 && (
+              <Button variant="secondary" icon="check" onClick={() => readAll.mutate()}>
+                Alle gelesen
+              </Button>
+            )}
+            {items.length > 0 && (
+              <Button
+                variant="dangerGhost"
+                icon="delete"
+                disabled={removeAll.isPending}
+                onClick={async () =>
+                  (await confirmDialog({ title: "Alle Benachrichtigungen löschen?", confirmLabel: "Alle löschen", danger: true })) &&
+                  removeAll.mutate()
+                }
+              >
+                Alle löschen
+              </Button>
+            )}
+          </>
+        }
+      />
       {items.length === 0 ? (
-        <Card className="text-center">
-          <p className="text-4xl text-brand-700"><Icon name="bell" /></p>
-          <p className="mt-2 text-sm text-stone-600">Keine Benachrichtigungen.</p>
-        </Card>
+        <EmptyState icon="bell">Keine Benachrichtigungen.</EmptyState>
       ) : (
         <ul className="space-y-2">
           {items.map((n) => (
             <li key={n.id}>
-              <Card className={`p-4! ${n.read ? "opacity-70" : "border-brand-500/40!"}`}>
-                <div className="flex items-start gap-2">
-                  {!n.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand-600" aria-label="ungelesen" />}
+              <Card className={n.read ? "opacity-70" : ""}>
+                <div className="flex items-start gap-2.5">
+                  <span
+                    className={`mt-2 size-2 shrink-0 rounded-full ${n.read ? "bg-transparent" : "bg-brand-600"}`}
+                    aria-label={n.read ? undefined : "ungelesen"}
+                  />
                   <div className="min-w-0 flex-1">
                     <h2 className="font-semibold">{n.title}</h2>
                     <p className="mt-1 text-sm text-stone-600">{n.body}</p>
-                    <p className="mt-1 text-xs text-stone-400">
+                    <p className="mt-1 text-xs text-stone-500">
                       {new Date(n.createdAt).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })}
                     </p>
                   </div>
-                </div>
-                <div className="mt-3 flex flex-wrap justify-end gap-2">
-                  <Button
-                    variant="ghost"
-                    className="py-1.5! text-xs"
-                    aria-label="Benachrichtigung löschen"
-                    title="Löschen"
+                  <IconButton
+                    icon="delete"
+                    label="Benachrichtigung löschen"
+                    tone="danger"
+                    className="-mt-1.5 -mr-1.5"
                     disabled={remove.isPending && remove.variables === n.id}
                     onClick={() => remove.mutate(n.id)}
-                  >
-                    <Icon name="delete" />
-                  </Button>
-                  {!n.read && (
-                    <Button variant="ghost" className="py-1.5! text-xs" onClick={() => read.mutate(n.id)}>
-                      Gelesen
-                    </Button>
-                  )}
-                  {n.linkPath && (
-                    <Link to={n.linkPath} onClick={() => !n.read && read.mutate(n.id)}>
-                      <Button className="py-1.5! text-xs">{n.linkLabel ?? "Öffnen"} <Icon name="forward" /></Button>
-                    </Link>
-                  )}
+                  />
                 </div>
+                {(n.linkPath || !n.read) && (
+                  <div className="mt-3 flex flex-wrap justify-end gap-1.5 border-t border-stone-100 pt-3">
+                    {!n.read && (
+                      <Button variant="ghost" size="sm" icon="check" onClick={() => read.mutate(n.id)}>
+                        Gelesen
+                      </Button>
+                    )}
+                    {n.linkPath && (
+                      <ButtonLink to={n.linkPath} variant="secondary" size="sm" onClick={() => !n.read && read.mutate(n.id)}>
+                        {n.linkLabel ?? "Öffnen"}
+                      </ButtonLink>
+                    )}
+                  </div>
+                )}
               </Card>
             </li>
           ))}

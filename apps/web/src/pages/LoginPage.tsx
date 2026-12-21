@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { AuthLayout } from "../components/AuthLayout.tsx";
-import { Alert, Button, Field } from "../components/ui.tsx";
+import { Alert, Button, Field, Segmented } from "../components/ui.tsx";
 import { authClient, authErrorMessage, safeRedirect } from "../lib/auth-client.ts";
 
 export function LoginPage() {
@@ -37,21 +37,19 @@ export function LoginPage() {
 
   return (
     <AuthLayout title="Anmelden">
-      <div className="mb-4 grid grid-cols-2 rounded-lg bg-stone-100 p-1 text-sm">
-        {(["password", "magic"] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => {
-              setMode(m);
-              setError(null);
-              setMagicSent(false);
-            }}
-            className={`rounded-md py-1.5 font-medium ${mode === m ? "bg-white shadow-sm" : "text-stone-500"}`}
-          >
-            {m === "password" ? "Mit Passwort" : "Per Mail-Link"}
-          </button>
-        ))}
+      <div className="mb-4">
+        <Segmented
+          value={mode}
+          onChange={(m) => {
+            setMode(m);
+            setError(null);
+            setMagicSent(false);
+          }}
+          options={[
+            { value: "password", label: "Mit Passwort" },
+            { value: "magic", label: "Per Mail-Link" },
+          ]}
+        />
       </div>
 
       {magicSent ? (

@@ -1,9 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { birthdaySchema, formatBirthday, MONTH_NAMES, type BirthdayDto } from "@wunschliste/shared";
-import { Alert, Button } from "./ui.tsx";
-
-const selectClass =
-  "block w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100";
+import { Alert, Button, Field, Select } from "./ui.tsx";
 
 /** Geburtstag eingeben: Tag und Monat, Jahr optional */
 export function BirthdayEditor({
@@ -44,42 +41,33 @@ export function BirthdayEditor({
 
   return (
     <form onSubmit={onSubmit} className="space-y-3">
-      <div className="grid grid-cols-[5rem_1fr_6rem] gap-2">
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium text-stone-700">Tag</span>
-          <select className={selectClass} value={day} onChange={(e) => (setDay(e.target.value), setSaved(false))}>
-            <option value="">–</option>
-            {Array.from({ length: 31 }, (_, i) => (
-              <option key={i + 1} value={i + 1}>
-                {i + 1}.
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium text-stone-700">Monat</span>
-          <select className={selectClass} value={month} onChange={(e) => (setMonth(e.target.value), setSaved(false))}>
-            <option value="">–</option>
-            {MONTH_NAMES.map((m, i) => (
-              <option key={m} value={i + 1}>
-                {m}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium text-stone-700">Jahr</span>
-          <input
-            className={selectClass}
-            inputMode="numeric"
-            maxLength={4}
-            placeholder="optional"
-            value={year}
-            onChange={(e) => (setYear(e.target.value.replace(/\D/g, "")), setSaved(false))}
-          />
-        </label>
+      <div className="grid grid-cols-[5.5rem_1fr_6rem] gap-2">
+        <Select label="Tag" value={day} onChange={(e) => (setDay(e.target.value), setSaved(false))}>
+          <option value="">–</option>
+          {Array.from({ length: 31 }, (_, i) => (
+            <option key={i + 1} value={i + 1}>
+              {i + 1}.
+            </option>
+          ))}
+        </Select>
+        <Select label="Monat" value={month} onChange={(e) => (setMonth(e.target.value), setSaved(false))}>
+          <option value="">–</option>
+          {MONTH_NAMES.map((m, i) => (
+            <option key={m} value={i + 1}>
+              {m}
+            </option>
+          ))}
+        </Select>
+        <Field
+          label="Jahr"
+          inputMode="numeric"
+          maxLength={4}
+          placeholder="optional"
+          value={year}
+          onChange={(e) => (setYear(e.target.value.replace(/\D/g, "")), setSaved(false))}
+        />
       </div>
-      {invalid && <p className="text-sm text-brand-700">{invalid}</p>}
+      {invalid && <p className="text-sm text-danger-700">{invalid}</p>}
       {error && <Alert>{error}</Alert>}
       {saved && (
         <Alert kind="success">{value ? `Gespeichert: ${formatBirthday(value)}` : "Der Geburtstag wurde entfernt."}</Alert>

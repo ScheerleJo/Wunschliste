@@ -1,15 +1,13 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatBirthday, giftIdeaInputSchema, type GiftIdeaDto, type IdeaPersonDto } from "@wunschliste/shared";
 import { linkHost } from "../lib/format.ts";
 import { ideasApi } from "../lib/api.ts";
 import { Icon } from "./Icon.tsx";
-import { Alert, Button, Card, Field, Spinner, TextArea } from "./ui.tsx";
+import { confirmDialog } from "./Dialog.tsx";
+import { Alert, Button, Card, Chip, Field, IconButton, Select, Spinner, TextArea } from "./ui.tsx";
 import { isFirstLoad } from "../lib/query.ts";
-
-const selectClass =
-  "block w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100";
 
 /**
  * Private Geschenkideen zu Personen aus meinen Gruppen. Filter nach Person über ?person=<profileId>,
@@ -56,7 +54,13 @@ export function IdeasPanel() {
               Alle
             </Chip>
             {all.map((p) => (
-              <Chip key={p.profileId} active={person === p.profileId} onClick={() => setPerson(p.profileId)} muted={!p.inMyGroups}>
+              <Chip
+                key={p.profileId}
+                active={person === p.profileId}
+                onClick={() => setPerson(p.profileId)}
+                title={p.inMyGroups ? undefined : "Nicht mehr in einer gemeinsamen Gruppe"}
+                className={!p.inMyGroups && person !== p.profileId ? "text-stone-400!" : ""}
+              >
                 {p.displayName}
                 {p.openCount > 0 && <span className="ml-1 opacity-70">{p.openCount}</span>}
               </Chip>
@@ -84,10 +88,10 @@ export function IdeasPanel() {
                 <IdeaItem key={i.id} idea={i} showPerson={!person} />
               ))}
               {given.length > 0 && (
-                <button className="flex items-center gap-1 text-sm text-stone-500 hover:text-stone-700" onClick={() => setShowGiven(!showGiven)}>
+                <Button variant="ghost" size="sm" onClick={() => setShowGiven(!showGiven)}>
                   <Icon name="expand" className={showGiven ? "rotate-180" : ""} />
                   {given.length} verschenkt
-                </button>
+                </Button>
               )}
               {showGiven && given.map((i) => <IdeaItem key={i.id} idea={i} showPerson={!person} />)}
             </div>
@@ -95,20 +99,6 @@ export function IdeasPanel() {
         </>
       )}
     </div>
-  );
-}
-
-function Chip({ active, muted, onClick, children }: { active: boolean; muted?: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      onClick={onClick}
-      title={muted ? "Nicht mehr in einer gemeinsamen Gruppe" : undefined}
-      className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium ${
-        active ? "bg-brand-700 text-white" : `border border-stone-300 bg-white hover:bg-stone-100 ${muted ? "text-stone-400" : "text-stone-700"}`
-      }`}
-    >
-      {children}
-    </button>
   );
 }
 
@@ -149,20 +139,17 @@ function NewIdea({ people, preselected }: { people: IdeaPersonDto[]; preselected
 
   if (people.length === 0) return null;
   return (
-    <Card className="p-4!">
+    <Card>
       <form onSubmit={onSubmit} className="space-y-3">
         {!preselected && (
-          <label className="block">
-            <span className="mb-1 block text-sm font-medium text-stone-700">Für wen?</span>
-            <select className={selectClass} value={profileId} onChange={(e) => setProfileId(e.target.value)}>
-              <option value="">Person auswählen …</option>
-              {people.map((p) => (
-                <option key={p.profileId} value={p.profileId}>
-                  {p.displayName}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select label="Für wen?" value={profileId} onChange={(e) => setProfileId(e.target.value)}>
+            <option value="">Person auswählen …</option>
+            {people.map((p) => (
+              <option key={p.profileId} value={p.profileId}>
+                {p.displayName}
+              </option>
+            ))}
+          </Select>
         )}
         <TextArea
           label={preselected ? `Neue Idee für ${people.find((p) => p.profileId === preselected)?.displayName ?? ""}` : "Idee"}
@@ -173,9 +160,11 @@ function NewIdea({ people, preselected }: { people: IdeaPersonDto[]; preselected
         />
         <Field label="Link (optional)" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" />
         {error && <Alert>{error}</Alert>}
-        <Button type="submit" disabled={create.isPending || text.trim() === "" || !target}>
-          <Icon name="idea" /> Idee notieren
-        </Button>
+        <div>
+          <Button type="submit" icon="idea" disabled={create.isPending || text.trim() === "" || !target}>
+            Idee notieren
+          </Button>
+        </div>
       </form>
     </Card>
   );
@@ -198,7 +187,7 @@ function IdeaItem({ idea, showPerson }: { idea: GiftIdeaDto; showPerson: boolean
 
   if (editing) {
     return (
-      <Card className="space-y-3 p-4!">
+      <Card className="space-y-3">
         <TextArea label="Idee" value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} />
         <Field label="Link (optional)" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} />
         {update.error && <Alert>{update.error.message}</Alert>}
@@ -215,7 +204,7 @@ function IdeaItem({ idea, showPerson }: { idea: GiftIdeaDto; showPerson: boolean
   }
 
   return (
-    <Card className={`flex items-start gap-3 p-4! ${given ? "opacity-60" : ""}`}>
+    <Card className={`flex items-start gap-3 ${given ? "opacity-60" : ""}`}>
       <input
         type="checkbox"
         className="mt-1 size-4 shrink-0 accent-brand-700"
@@ -226,7 +215,7 @@ function IdeaItem({ idea, showPerson }: { idea: GiftIdeaDto; showPerson: boolean
         onChange={(e) => update.mutate({ given: e.target.checked })}
       />
       <div className="min-w-0 flex-1">
-        {showPerson && <p className="text-xs font-medium text-brand-700">{idea.profile.displayName}</p>}
+        {showPerson && <p className="text-xs font-medium text-stone-500">{idea.profile.displayName}</p>}
         <p className={`whitespace-pre-line break-words ${given ? "line-through" : ""}`}>{idea.text}</p>
         {idea.url && (
           <a
@@ -242,18 +231,15 @@ function IdeaItem({ idea, showPerson }: { idea: GiftIdeaDto; showPerson: boolean
           {given ? `Verschenkt am ${new Date(idea.givenAt!).toLocaleDateString("de-DE")}` : `Notiert am ${new Date(idea.createdAt).toLocaleDateString("de-DE")}`}
         </p>
       </div>
-      <div className="flex shrink-0 gap-1">
-        <button className="rounded p-1.5 text-stone-500 hover:bg-stone-100" onClick={() => setEditing(true)} aria-label="Bearbeiten">
-          <Icon name="edit" />
-        </button>
-        <button
-          className="rounded p-1.5 text-stone-500 hover:bg-stone-100"
-          aria-label="Löschen"
+      <div className="-mt-1.5 -mr-1.5 flex shrink-0">
+        <IconButton icon="edit" label="Bearbeiten" onClick={() => setEditing(true)} />
+        <IconButton
+          icon="delete"
+          label="Löschen"
+          tone="danger"
           disabled={remove.isPending}
-          onClick={() => confirm("Diese Idee löschen?") && remove.mutate()}
-        >
-          <Icon name="delete" />
-        </button>
+          onClick={async () => (await confirmDialog({ title: "Idee löschen?", confirmLabel: "Löschen", danger: true })) && remove.mutate()}
+        />
       </div>
     </Card>
   );

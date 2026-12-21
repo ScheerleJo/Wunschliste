@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Dialog } from "../components/Dialog.tsx";
-import { Alert, Button, Field, Spinner } from "../components/ui.tsx";
+import { Dialog, DialogFooter } from "../components/Dialog.tsx";
+import { Alert, Button, Chip, Field, Spinner } from "../components/ui.tsx";
 import { WishlistManager } from "../components/WishlistManager.tsx";
 import { childrenApi } from "../lib/api.ts";
 import { useMe } from "../lib/use-me.ts";
@@ -24,36 +24,33 @@ export function HomePage() {
         {tabs.map((t) => {
           const active = (selected?.id ?? null) === t.id;
           return (
-            <button
-              key={t.id ?? "me"}
-              onClick={() => setParams(t.id ? { profil: t.id } : {})}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium ${active ? "bg-brand-700 text-white" : "border border-stone-300 bg-white text-stone-700 hover:bg-stone-100"}`}
-            >
-              {t.id ? <><Icon name="child" className="mr-1" />{t.label}</> : t.label}
-            </button>
+            <Chip key={t.id ?? "me"} active={active} onClick={() => setParams(t.id ? { profil: t.id } : {})}>
+              {t.id && <Icon name="child" />}
+              {t.label}
+            </Chip>
           );
         })}
-        <button
-          onClick={() => setCreating(true)}
-          className="shrink-0 rounded-full border border-dashed border-stone-300 px-3.5 py-1.5 text-sm text-stone-600 hover:border-brand-500 hover:text-brand-700"
-        >
-          + Kinderprofil
-        </button>
+        <Chip dashed onClick={() => setCreating(true)}>
+          <Icon name="add" />
+          Kinderprofil
+        </Chip>
       </div>
 
       {selected ? (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            <span className="flex-1">Du verwaltest diese Liste für {selected.displayName}.</span>
-            <span className="flex gap-3">
-              <Link to={`/liste/${selected.id}`} className="font-medium underline">
-                <Icon name="reserve" className="mr-1" />Was ist reserviert?
-              </Link>
-              <Link to={`/kinder/${selected.id}`} className="font-medium underline">
-                <Icon name="settings" className="mr-1" />Einstellungen
-              </Link>
-            </span>
-          </div>
+          <Alert kind="warning" icon="child">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+              <span>Du verwaltest diese Liste für {selected.displayName}.</span>
+              <span className="flex gap-4">
+                <Link to={`/liste/${selected.id}`} className="font-medium underline-offset-2 hover:underline">
+                  <Icon name="reserve" className="mr-1" />Was ist reserviert?
+                </Link>
+                <Link to={`/kinder/${selected.id}`} className="font-medium underline-offset-2 hover:underline">
+                  <Icon name="settings" className="mr-1" />Einstellungen
+                </Link>
+              </span>
+            </div>
+          </Alert>
           <WishlistManager key={selected.id} profileId={selected.id} ownerName={selected.displayName} />
         </>
       ) : (
@@ -98,14 +95,14 @@ function CreateChildDialog({ open, onClose }: { open: boolean; onClose: () => vo
         </p>
         {error && <Alert>{error}</Alert>}
         <Field label="Name des Kindes" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onClose}>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
             Abbrechen
           </Button>
           <Button type="submit" disabled={busy}>
             Anlegen
           </Button>
-        </div>
+        </DialogFooter>
       </form>
     </Dialog>
   );

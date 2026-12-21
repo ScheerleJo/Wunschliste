@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatBudget, type EventAssignmentDto, type EventDetailDto, type EventInput } from "@wunschliste/shared";
-import { Dialog } from "../components/Dialog.tsx";
+import { confirmDialog, Dialog, promptDialog } from "../components/Dialog.tsx";
 import { EventForm, WichtelChoice } from "../components/EventForm.tsx";
-import { Alert, Badge, Button, Card, Spinner } from "../components/ui.tsx";
+import { Alert, Avatar, Badge, Button, ButtonLink, Card, Checkbox, EmptyState, IconButton, PageHeader, SectionTitle, Select, Spinner, SubTitle } from "../components/ui.tsx";
 import { eventsApi, groupsApi, householdsApi } from "../lib/api.ts";
 import { formatDate } from "./EventsPage.tsx";
 import { Icon } from "../components/Icon.tsx";
@@ -19,12 +19,16 @@ export function EventDetailPage() {
   if (isFirstLoad(ev)) return <Spinner />;
   if (isGone(ev) || !ev.data) {
     return (
-      <Card>
-        <p>Dieses Event gibt es nicht oder du bist nicht in der Gruppe.</p>
-        <Link to="/events" className="mt-2 inline-block text-sm text-brand-700 hover:underline">
-          <Icon name="back" className="mr-1" />Zu den Events
-        </Link>
-      </Card>
+      <EmptyState
+        title="Event nicht gefunden"
+        action={
+          <ButtonLink to="/events" icon="back">
+            Zu den Events
+          </ButtonLink>
+        }
+      >
+        Dieses Event gibt es nicht oder du bist nicht in der Gruppe.
+      </EmptyState>
     );
   }
   const e = ev.data;
@@ -33,37 +37,37 @@ export function EventDetailPage() {
 
   return (
     <div className="space-y-4">
-      <Link to="/events" className="text-sm text-stone-500 hover:underline">
-        <Icon name="back" className="mr-1" />Events
-      </Link>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">
-            <Icon name={isSanta ? "secretSanta" : "gift"} className="mr-2 text-brand-700" />{e.name}
-          </h1>
-          <p className="mt-1 text-stone-600">
+      <PageHeader
+        back={{ to: "/events", label: "Events" }}
+        icon={isSanta ? "secretSanta" : "gift"}
+        title={e.name}
+        subtitle={
+          <>
             <Link to={`/gruppen/${e.groupId}`} className="hover:underline">
               {e.groupName}
             </Link>
             {e.date && ` · ${formatDate(e.date)}`}
-            {e.createdByName && <span className="text-stone-400"> · organisiert von {e.createdByName}</span>}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Badge tone="brand">{isSanta ? "Wichteln" : "Freies Schenken"}</Badge>
-            {budget && <Badge><Icon name="budget" className="mr-1" />Budget {budget}</Badge>}
-          </div>
+            {e.createdByName && <span className="text-stone-500"> · organisiert von {e.createdByName}</span>}
+          </>
+        }
+        actions={
+          e.canManage && (
+            <Button variant="secondary" icon="edit" onClick={() => setEditing(true)}>
+              Bearbeiten
+            </Button>
+          )
+        }
+      >
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Badge tone="brand">{isSanta ? "Wichteln" : "Freies Schenken"}</Badge>
+          {budget && <Badge icon="budget">Budget {budget}</Badge>}
         </div>
-        {e.canManage && (
-          <Button variant="secondary" onClick={() => setEditing(true)}>
-            Bearbeiten
-          </Button>
-        )}
-      </div>
+      </PageHeader>
       {e.description && <p className="whitespace-pre-line text-stone-700">{e.description}</p>}
 
       {e.reveals.length > 0 && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <p className="font-medium"><Icon name="reveal" className="mr-1.5" />Die Auslosung wurde von einem Organisator eingesehen:</p>
+        <Alert kind="warning" icon="reveal">
+          <p className="font-medium">Die Auslosung wurde von einem Organisator eingesehen:</p>
           <ul className="mt-1 list-disc pl-5">
             {e.reveals.map((r, i) => (
               <li key={i}>
@@ -72,7 +76,7 @@ export function EventDetailPage() {
               </li>
             ))}
           </ul>
-        </div>
+        </Alert>
       )}
 
       {isSanta ? <MyAssignments event={e} /> : <EveryoneList event={e} />}
@@ -95,7 +99,7 @@ function EditEvent({ event, onDone, onCancel }: { event: EventDetailDto; onDone:
   const save = useMutation({ mutationFn: (input: EventInput) => eventsApi.update(event.id, input), onSuccess: onDone, onError: (e) => setError(e.message) });
   return (
     <>
-      {error && <Alert>{error}</Alert>}
+      {error && <Alert className="mb-4">{error}</Alert>}
       <EventForm initial={event} busy={save.isPending} onSubmit={(_, input) => save.mutate(input)} onCancel={onCancel} />
     </>
   );
@@ -107,22 +111,16 @@ function EditEvent({ event, onDone, onCancel }: { event: EventDetailDto; onDone:
 function MyAssignments({ event }: { event: EventDetailDto }) {
   if (event.status === "draft") {
     return (
-      <Card className="text-center">
-        <p className="text-4xl text-brand-700"><Icon name="gift" /></p>
-        <p className="mt-2 font-medium">Noch nicht ausgelost</p>
-        <p className="mt-1 text-sm text-stone-600">
-          {event.participating
-            ? "Sobald ausgelost ist, siehst du hier, wen du beschenkst. Niemand sonst sieht es, auch der Organisator nicht."
-            : "Du nimmst an diesem Wichteln nicht teil."}
-        </p>
-      </Card>
+      <EmptyState icon="gift" title="Noch nicht ausgelost">
+        {event.participating
+          ? "Sobald ausgelost ist, siehst du hier, wen du beschenkst. Niemand sonst sieht es, auch der Organisator nicht."
+          : "Du nimmst an diesem Wichteln nicht teil."}
+      </EmptyState>
     );
   }
   if (event.myAssignments.length === 0) {
     return (
-      <Card>
-        <p className="text-sm text-stone-600">Du nimmst an diesem Wichteln nicht teil.</p>
-      </Card>
+      <EmptyState>Du nimmst an diesem Wichteln nicht teil.</EmptyState>
     );
   }
   return (
@@ -137,19 +135,19 @@ function MyAssignments({ event }: { event: EventDetailDto }) {
 function AssignmentCard({ a, eventId, self }: { a: EventAssignmentDto; eventId: string; self: boolean }) {
   const [shown, setShown] = useState(false);
   return (
-    <Card className="border-brand-500/30! bg-gradient-to-br from-brand-50 to-white">
+    <Card className="border-brand-200! bg-gradient-to-br from-brand-50 to-white">
       <p className="text-sm text-stone-600">{self ? "Du beschenkst" : `${a.giver.displayName} beschenkt`}</p>
       {shown ? (
         <>
           <p className="mt-1 text-3xl font-semibold text-brand-800">{a.receiver.displayName}</p>
-          <Link to={`/liste/${a.receiver.profileId}?event=${eventId}`} className="mt-4 inline-block">
-            <Button><Icon name="gift" /> Wunschliste von {a.receiver.displayName}</Button>
-          </Link>
+          <ButtonLink to={`/liste/${a.receiver.profileId}?event=${eventId}`} variant="primary" icon="gift" className="mt-4">
+            Wunschliste von {a.receiver.displayName}
+          </ButtonLink>
           <p className="mt-3 text-xs text-stone-500">Psst, nicht verraten! <Icon name="secret" className="ml-1" /></p>
         </>
       ) : (
-        <Button variant="secondary" className="mt-3" onClick={() => setShown(true)}>
-          <Icon name="gift" /> Aufdecken
+        <Button variant="secondary" icon="gift" className="mt-3" onClick={() => setShown(true)}>
+          Aufdecken
         </Button>
       )}
     </Card>
@@ -159,16 +157,19 @@ function AssignmentCard({ a, eventId, self }: { a: EventAssignmentDto; eventId: 
 /** Standard-Event: alle Teilnehmenden mit Link zur Wunschliste */
 function EveryoneList({ event }: { event: EventDetailDto }) {
   return (
-    <Card className="p-0!">
-      <h2 className="border-b border-stone-100 px-5 py-4 font-semibold">Wunschlisten ({event.participants.length})</h2>
+    <Card flush>
+      <h2 className="border-b border-stone-100 px-4 py-3.5 text-lg font-semibold sm:px-5">
+        Wunschlisten <span className="font-normal text-stone-500">({event.participants.length})</span>
+      </h2>
       <ul className="divide-y divide-stone-100">
         {event.participants.map((p) => (
           <li key={p.profileId}>
-            <Link to={`/liste/${p.profileId}?event=${event.id}`} className="flex items-center justify-between px-5 py-3 hover:bg-stone-50">
-              <span className="font-medium">
-                {p.displayName} {p.managed && <Badge tone="amber">Kind</Badge>}
+            <Link to={`/liste/${p.profileId}?event=${event.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-stone-50 sm:px-5">
+              <Avatar name={p.displayName} />
+              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2 font-medium">
+                {p.displayName} {p.managed && <Badge tone="warning">Kind</Badge>}
               </span>
-              <span className="text-sm text-brand-700">Wunschliste <Icon name="forward" className="ml-1" /></span>
+              <span className="shrink-0 text-sm font-medium text-brand-700"><Icon name="gift" className="mr-1" />Wunschliste</span>
             </Link>
           </li>
         ))}
@@ -180,11 +181,12 @@ function EveryoneList({ event }: { event: EventDetailDto }) {
 function Participants({ event }: { event: EventDetailDto }) {
   return (
     <Card>
-      <h2 className="font-semibold">Teilnehmende ({event.participants.length})</h2>
-      <div className="mt-2 flex flex-wrap gap-2">
+      <SectionTitle>
+        Teilnehmende <span className="font-normal text-stone-500">({event.participants.length})</span>
+      </SectionTitle>
+      <div className="flex flex-wrap gap-2">
         {event.participants.map((p) => (
-          <Badge key={p.profileId}>
-            {p.managed && <Icon name="child" className="mr-1" />}
+          <Badge key={p.profileId} icon={p.managed ? "child" : undefined}>
             {p.displayName}
           </Badge>
         ))}
@@ -255,23 +257,36 @@ function Organizer({ event }: { event: EventDetailDto }) {
   const nameOf = (id: string) => members.find((m) => m.profileId === id)?.displayName ?? event.participants.find((p) => p.profileId === id)?.displayName ?? "?";
 
   return (
-    <Card className="border-dashed!">
-      <h2 className="font-semibold"><Icon name="settings" className="mr-1.5" />Organisation</h2>
-      <p className="mt-1 text-sm text-stone-600">Nur für Organisator und Gruppen-Admins sichtbar.</p>
-      <div className="mt-3 space-y-2">
-        {error && <Alert>{error}</Alert>}
-        {info && <Alert kind="success">{info}</Alert>}
-      </div>
+    <Card className="border-dashed! border-stone-300!">
+      <SectionTitle icon="settings" hint="Nur für Organisator und Gruppen-Admins sichtbar.">
+        Organisation
+      </SectionTitle>
+      {(error || info) && (
+        <div className="space-y-2">
+          {error && <Alert>{error}</Alert>}
+          {info && <Alert kind="success">{info}</Alert>}
+        </div>
+      )}
 
       {/* Art: wird gewichtelt? */}
       <section className="mt-4">
-        <h3 className="mb-1.5 text-sm font-medium text-stone-700">Wird gewichtelt?</h3>
+        <SubTitle>Wird gewichtelt?</SubTitle>
         <WichtelChoice
           value={event.type}
           disabled={setType.isPending}
-          onChange={(type) => {
+          onChange={async (type) => {
             if (type === event.type) return;
-            if (type === "standard" && event.status !== "draft" && !confirm("Wichteln ausschalten? Die bisherige Auslosung wird verworfen.")) return;
+            if (
+              type === "standard" &&
+              event.status !== "draft" &&
+              !(await confirmDialog({
+                title: "Wichteln ausschalten?",
+                message: "Die bisherige Auslosung wird verworfen.",
+                confirmLabel: "Ausschalten",
+                danger: true,
+              }))
+            )
+              return;
             setType.mutate(type);
           }}
         />
@@ -279,31 +294,32 @@ function Organizer({ event }: { event: EventDetailDto }) {
 
       {/* Teilnehmende */}
       <section className="mt-4">
-        <h3 className="text-sm font-medium text-stone-700">Wer macht mit?</h3>
+        <SubTitle className="mb-0!">Wer macht mit?</SubTitle>
         {!draft && <p className="text-xs text-stone-500">Zum Ändern die Auslosung erst zurücksetzen.</p>}
-        <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {members.map((m) => (
-            <label key={m.profileId} className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="accent-brand-700"
-                disabled={!draft || setParticipants.isPending}
-                checked={participantIds.has(m.profileId)}
-                onChange={(ev) =>
-                  setParticipants.mutate(
-                    ev.target.checked ? [...participantIds, m.profileId] : [...participantIds].filter((id) => id !== m.profileId),
-                  )
-                }
-              />
-              {m.displayName} {m.managed && <Badge tone="amber">Kind</Badge>}
-            </label>
+            <Checkbox
+              key={m.profileId}
+              label={
+                <>
+                  {m.displayName} {m.managed && <Badge tone="warning">Kind</Badge>}
+                </>
+              }
+              disabled={!draft || setParticipants.isPending}
+              checked={participantIds.has(m.profileId)}
+              onChange={(ev) =>
+                setParticipants.mutate(
+                  ev.target.checked ? [...participantIds, m.profileId] : [...participantIds].filter((id) => id !== m.profileId),
+                )
+              }
+            />
           ))}
         </div>
       </section>
 
       {isSanta && (
         <section className="mt-5">
-          <h3 className="text-sm font-medium text-stone-700">Wer darf sich nicht ziehen?</h3>
+          <SubTitle className="mb-0!">Wer darf sich nicht ziehen?</SubTitle>
           <p className="text-xs text-stone-500">
             Haushalte gelten automatisch (
             <Link to={`/gruppen/${event.groupId}`} className="underline">
@@ -313,22 +329,22 @@ function Organizer({ event }: { event: EventDetailDto }) {
           </p>
           <ul className="mt-2 space-y-1 text-sm">
             {households.data?.map((h) => (
-              <li key={h.id} className="rounded-lg bg-stone-50 px-3 py-1.5">
+              <li key={h.id} className="rounded-xl bg-stone-50 px-3 py-2">
                 <Icon name="household" className="mr-1.5 text-stone-500" />{h.name}: {h.members.map((m) => m.displayName).join(", ")}
               </li>
             ))}
             {event.manualExclusions.map((x, i) => (
-              <li key={i} className="flex items-center justify-between rounded-lg bg-stone-50 px-3 py-1.5">
+              <li key={i} className="flex items-center justify-between gap-2 rounded-xl bg-stone-50 py-1 pr-1 pl-3">
                 <span>
                   <Icon name="exclude" className="mr-1.5 text-stone-500" />{nameOf(x.a)} <Icon name="pair" className="mx-1 text-stone-400" /> {nameOf(x.b)}
                 </span>
                 {draft && (
-                  <button
-                    className="text-xs text-brand-700 hover:underline"
+                  <IconButton
+                    icon="close"
+                    label="Ausschluss entfernen"
+                    tone="danger"
                     onClick={() => setExclusions.mutate(event.manualExclusions.filter((_, j) => j !== i))}
-                  >
-                    Entfernen
-                  </button>
+                  />
                 )}
               </li>
             ))}
@@ -340,47 +356,75 @@ function Organizer({ event }: { event: EventDetailDto }) {
       {/* Aktionen */}
       <section className="mt-5 flex flex-wrap gap-2 border-t border-stone-100 pt-4">
         {isSanta && draft && (
-          <Button onClick={() => drawIt.mutate()} disabled={drawIt.isPending}>
-            <Icon name="draw" /> Jetzt auslosen
+          <Button icon="draw" onClick={() => drawIt.mutate()} disabled={drawIt.isPending}>
+            Jetzt auslosen
           </Button>
         )}
         {isSanta && !draft && (
           <>
             <Button
               variant="secondary"
-              onClick={() => confirm("Neu auslosen? Alle bekommen eine neue Zuordnung. Bitte allen Bescheid sagen!") && drawIt.mutate()}
+              icon="draw"
+              onClick={async () =>
+                (await confirmDialog({
+                  title: "Neu auslosen?",
+                  message: "Alle bekommen eine neue Zuordnung. Bitte allen Bescheid sagen!",
+                  confirmLabel: "Neu auslosen",
+                })) && drawIt.mutate()
+              }
               disabled={drawIt.isPending}
             >
-              <Icon name="draw" /> Neu auslosen
+              Neu auslosen
             </Button>
-            <Button variant="secondary" onClick={() => confirm("Auslosung verwerfen, um Teilnehmende oder Ausschlüsse zu ändern?") && reset.mutate()}>
+            <Button
+              variant="secondary"
+              icon="restore"
+              onClick={async () =>
+                (await confirmDialog({
+                  title: "Auslosung zurücksetzen?",
+                  message: "Die Auslosung wird verworfen, damit du Teilnehmende oder Ausschlüsse ändern kannst.",
+                  confirmLabel: "Zurücksetzen",
+                  danger: true,
+                })) && reset.mutate()
+              }
+            >
               Zurücksetzen
             </Button>
             <Button
               variant="ghost"
-              onClick={() => {
-                const reason = prompt(
-                  "Notfall-Einsicht: Du siehst danach, wer wen beschenkt. Das wird protokolliert und allen Teilnehmenden angezeigt.\n\nGrund:",
-                );
-                if (reason) reveal.mutate(reason);
+              icon="reveal"
+              onClick={async () => {
+                const reason = await promptDialog({
+                  title: "Notfall-Einsicht",
+                  message: "Du siehst danach, wer wen beschenkt. Das wird protokolliert und allen Teilnehmenden angezeigt.",
+                  label: "Grund",
+                  placeholder: "z. B. Oma hat ihren Zettel verloren",
+                  confirmLabel: "Einsehen",
+                  danger: true,
+                });
+                if (reason?.trim()) reveal.mutate(reason.trim());
               }}
             >
-              <Icon name="reveal" /> Notfall-Einsicht
+              Notfall-Einsicht
             </Button>
           </>
         )}
         <Button
-          variant="ghost"
-          className="text-brand-700!"
-          onClick={() => confirm(`Event „${event.name}“ löschen?`) && remove.mutate()}
+          variant="dangerGhost"
+          icon="delete"
+          className="sm:ml-auto"
+          onClick={async () =>
+            (await confirmDialog({ title: "Event löschen?", message: `„${event.name}“ wird für alle gelöscht.`, confirmLabel: "Löschen", danger: true })) &&
+            remove.mutate()
+          }
         >
           Event löschen
         </Button>
       </section>
 
       {revealed && (
-        <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
-          <p className="mb-2 font-medium text-amber-900">Komplette Zuordnung (wird nicht gespeichert, nur jetzt sichtbar):</p>
+        <Alert kind="warning" icon="reveal" className="mt-4">
+          <p className="mb-2 font-medium">Komplette Zuordnung (wird nicht gespeichert, nur jetzt sichtbar):</p>
           <ul className="space-y-0.5">
             {revealed.map((a) => (
               <li key={a.giver.profileId}>
@@ -388,10 +432,10 @@ function Organizer({ event }: { event: EventDetailDto }) {
               </li>
             ))}
           </ul>
-          <button className="mt-2 text-xs underline" onClick={() => setRevealed(null)}>
+          <button className="mt-2 text-xs font-medium underline" onClick={() => setRevealed(null)}>
             Wieder verbergen
           </button>
-        </div>
+        </Alert>
       )}
     </Card>
   );
@@ -401,14 +445,14 @@ function AddExclusion({ event, onAdd }: { event: EventDetailDto; onAdd: (a: stri
   const [a, setA] = useState("");
   const [b, setB] = useState("");
   const select = (value: string, set: (v: string) => void) => (
-    <select value={value} onChange={(e) => set(e.target.value)} className="w-full min-w-0 rounded-lg border border-stone-300 bg-white px-2 py-2 text-sm">
+    <Select value={value} onChange={(e) => set(e.target.value)} aria-label="Person">
       <option value="">Person …</option>
       {event.participants.map((p) => (
         <option key={p.profileId} value={p.profileId}>
           {p.displayName}
         </option>
       ))}
-    </select>
+    </Select>
   );
   return (
     <div className="mt-2 grid items-center gap-2 sm:grid-cols-[1fr_auto_1fr_auto]">
@@ -417,7 +461,7 @@ function AddExclusion({ event, onAdd }: { event: EventDetailDto; onAdd: (a: stri
       {select(b, setB)}
       <Button
         variant="secondary"
-        className="py-2!"
+        icon="exclude"
         disabled={!a || !b || a === b}
         onClick={() => {
           onAdd(a, b);

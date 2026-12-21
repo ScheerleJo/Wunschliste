@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { confirmDialog } from "../components/Dialog.tsx";
 import { MAIL_SETTING_LABELS, nameSchema, type AccountDto, type MailSetting } from "@wunschliste/shared";
 import { BirthdayEditor } from "../components/BirthdayEditor.tsx";
-import { Icon, type IconName } from "../components/Icon.tsx";
+import type { IconName } from "../components/Icon.tsx";
 import { IdeasPanel } from "../components/IdeasPanel.tsx";
-import { Alert, Button, Card, Field, Spinner } from "../components/ui.tsx";
+import { Alert, Button, Card, Checkbox, Field, PageHeader, SectionTitle, Spinner, Tabs, TextButton } from "../components/ui.tsx";
 import { accountApi } from "../lib/api.ts";
 import { authClient, authErrorMessage } from "../lib/auth-client.ts";
 import { isFirstLoad } from "../lib/query.ts";
@@ -25,28 +26,15 @@ export function AccountPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Mein Konto</h1>
-      <div className="flex gap-1 border-b border-stone-200" role="tablist">
-        {(
-          [
-            ["ideen", "idea", "Ideen"],
-            ["einstellungen", "settings", "Einstellungen"],
-          ] as const
-        ).map(([id, icon, label]) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-            className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-2 text-sm font-medium ${
-              tab === id ? "border-brand-700 text-brand-700" : "border-transparent text-stone-500 hover:text-stone-800"
-            }`}
-          >
-            <Icon name={icon} />
-            {label}
-          </button>
-        ))}
-      </div>
+      <PageHeader title="Mein Konto" />
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: "ideen", label: "Ideen", icon: "idea" },
+          { value: "einstellungen", label: "Einstellungen", icon: "settings" },
+        ]}
+      />
       {tab === "ideen" ? <IdeasPanel /> : <SettingsPanel />}
     </div>
   );
@@ -67,14 +55,14 @@ function SettingsPanel() {
       {linkError && (
         <Alert>
           {authErrorMessage({ code: linkError })}{" "}
-          <button className="underline" onClick={clear}>OK</button>
+          <TextButton className="underline" onClick={clear}>OK</TextButton>
         </Alert>
       )}
       {linkConfirmed && (
         <Alert kind="success">
           Bestätigung angekommen. Deine Adresse ist jetzt <b>{account.data.email}</b>. Hast du gerade die Mail an deine bisherige
           Adresse bestätigt, kommt noch ein Link an die neue Adresse. Erst wenn du den öffnest, gilt sie.{" "}
-          <button className="underline" onClick={clear}>OK</button>
+          <TextButton className="underline" onClick={clear}>OK</TextButton>
         </Alert>
       )}
       <NameSection account={account.data} />
@@ -83,17 +71,15 @@ function SettingsPanel() {
       <PasswordSection account={account.data} />
       <DevicesSection />
       <NotificationSection account={account.data} />
+      <SignOutSection />
     </div>
   );
 }
 
 function Section({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) {
   return (
-    <Card className="p-5!">
-      <h2 className="mb-3 flex items-center gap-2 font-semibold">
-        <Icon name={icon} className="text-brand-700" />
-        {title}
-      </h2>
+    <Card>
+      <SectionTitle icon={icon}>{title}</SectionTitle>
       <div className="space-y-3">{children}</div>
     </Card>
   );
@@ -139,9 +125,11 @@ function NameSection({ account }: { account: AccountDto }) {
         />
         {update.error && <Alert>{update.error.message}</Alert>}
         {saved && <Alert kind="success">Dein Name wurde geändert.</Alert>}
-        <Button type="submit" disabled={!check.success || check.data === account.name || update.isPending}>
-          Name speichern
-        </Button>
+        <div>
+          <Button type="submit" disabled={!check.success || check.data === account.name || update.isPending}>
+            Name speichern
+          </Button>
+        </div>
       </form>
     </Section>
   );
@@ -180,9 +168,11 @@ function EmailSection({ account }: { account: AccountDto }) {
         <form onSubmit={onSubmit} className="space-y-3">
           <Field label="Neue E-Mail-Adresse" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           {error && <Alert>{error}</Alert>}
-          <Button type="submit" variant="secondary" disabled={busy}>
-            Adresse ändern
-          </Button>
+          <div>
+            <Button type="submit" variant="secondary" disabled={busy}>
+              Adresse ändern
+            </Button>
+          </div>
         </form>
       )}
     </Section>
@@ -227,9 +217,9 @@ function PasswordSection({ account }: { account: AccountDto }) {
   }
 
   const resetLink = (
-    <button type="button" onClick={sendResetLink} className="text-sm text-brand-700 hover:underline">
+    <TextButton onClick={sendResetLink} className="text-sm">
       {account.hasPassword ? "Passwort vergessen? Link per Mail schicken" : "Link zum Festlegen per Mail schicken"}
-    </button>
+    </TextButton>
   );
 
   return (
@@ -249,10 +239,7 @@ function PasswordSection({ account }: { account: AccountDto }) {
           <Field label="Aktuelles Passwort" type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
           <Field label="Neues Passwort (mindestens 8 Zeichen)" type="password" autoComplete="new-password" required minLength={8} value={next} onChange={(e) => setNext(e.target.value)} />
           <Field label="Neues Passwort wiederholen" type="password" autoComplete="new-password" required value={repeat} onChange={(e) => setRepeat(e.target.value)} />
-          <label className="flex items-center gap-2 text-sm text-stone-700">
-            <input type="checkbox" className="accent-brand-700" checked={signOutOthers} onChange={(e) => setSignOutOthers(e.target.checked)} />
-            Auf allen anderen Geräten abmelden
-          </label>
+          <Checkbox label="Auf allen anderen Geräten abmelden" className="text-sm text-stone-700" checked={signOutOthers} onChange={(e) => setSignOutOthers(e.target.checked)} />
           {error && <Alert>{error}</Alert>}
           {success && <Alert kind="success">{success}</Alert>}
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -272,7 +259,12 @@ function DevicesSection() {
   const [busy, setBusy] = useState(false);
 
   async function revoke() {
-    if (!confirm("Auf allen anderen Geräten abmelden? Dort musst du dich dann neu anmelden.")) return;
+    const ok = await confirmDialog({
+      title: "Andere Geräte abmelden?",
+      message: "Auf allen anderen Geräten musst du dich danach neu anmelden. Dieses Gerät bleibt angemeldet.",
+      confirmLabel: "Abmelden",
+    });
+    if (!ok) return;
     setBusy(true);
     const { error } = await authClient.revokeOtherSessions();
     setBusy(false);
@@ -280,15 +272,17 @@ function DevicesSection() {
   }
 
   return (
-    <Section icon="signOut" title="Angemeldete Geräte">
+    <Section icon="account" title="Angemeldete Geräte">
       <p className="text-sm text-stone-600">
         Du bleibst auf jedem Gerät bis zu 60 Tage angemeldet. Hast du dich z. B. auf einem fremden Rechner nicht abgemeldet,
         kannst du hier alle anderen Geräte abmelden. Dieses Gerät bleibt angemeldet.
       </p>
       {result && <Alert kind={result.ok ? "success" : "error"}>{result.text}</Alert>}
-      <Button variant="secondary" onClick={revoke} disabled={busy}>
-        <Icon name="signOut" /> Auf allen anderen Geräten abmelden
-      </Button>
+      <div>
+        <Button variant="secondary" icon="signOut" onClick={revoke} disabled={busy}>
+          Auf allen anderen Geräten abmelden
+        </Button>
+      </div>
     </Section>
   );
 }
@@ -330,21 +324,35 @@ function NotificationSection({ account }: { account: AccountDto }) {
         zur Anmeldung, zum Passwort und zur Bestätigung deiner Adresse bekommst du unabhängig davon.
       </p>
       {order.map((key) => (
-        <label key={key} className="flex items-start gap-2 text-sm text-stone-700">
-          <input
-            type="checkbox"
-            className="mt-0.5 accent-brand-700"
-            checked={account[key]}
-            disabled={update.isPending}
-            onChange={(e) => update.mutate({ [key]: e.target.checked })}
-          />
-          <span>
-            {MAIL_SETTING_LABELS[key]}
-            <span className="block text-stone-500">{SETTING_HINTS[key]}</span>
-          </span>
-        </label>
+        <Checkbox
+          key={key}
+          className="text-sm text-stone-700"
+          label={MAIL_SETTING_LABELS[key]}
+          hint={SETTING_HINTS[key]}
+          checked={account[key]}
+          disabled={update.isPending}
+          onChange={(e) => update.mutate({ [key]: e.target.checked })}
+        />
       ))}
       {update.error && <Alert>{update.error.message}</Alert>}
     </Section>
+  );
+}
+
+/** Abmelden auf diesem Gerät (auf dem Handy gibt es dafür keinen Knopf in der Kopfzeile). */
+function SignOutSection() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  async function signOut() {
+    await authClient.signOut();
+    queryClient.clear();
+    navigate("/anmelden");
+  }
+  return (
+    <div className="pt-2">
+      <Button variant="secondary" icon="signOut" className="w-full sm:w-auto" onClick={signOut}>
+        Abmelden
+      </Button>
+    </div>
   );
 }

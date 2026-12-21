@@ -52,7 +52,7 @@ Trag in **Deine Wahl** ein, was du lieber möchtest. Leer lassen heißt: Vorschl
 | 🗑 | löschen / gelöscht | Wunschkarten, Hinweise | `faTrashCan` | classic |
 | 🔒 | nur für dich sichtbar / kein Zugriff | Wunschkarten, Reservierungen | `faLock` | |
 | 🎄 | Events | Menü „Events“, leere Event-Seite | `faTreeChristmas` | duotone |
-| 🔔 | Benachrichtigungen | Kopfzeile, Benachrichtigungsseite | `faBell` (regular) | classic |
+| 🔔 | Benachrichtigungen | Kopfzeile, Benachrichtigungsseite | `faBell` | duotone |
 | 💶 | Budget | Event-Karten, Event-Seite | `faEuroSign` | classic |
 | 🎈 | leere Wunschliste (bei anderen) | Wunschliste ansehen, Gastseite | `faFaceSmile` (regular) | classic |
 | 👀 | Notfall-Einsicht | Event-Seite (Organisation) | `faEye` | classic |
@@ -78,7 +78,7 @@ Trag in **Deine Wahl** ein, was du lieber möchtest. Leer lassen heißt: Vorschl
 
 ### Umgesetzt (Font Awesome Pro)
 
-- Alle Icons wie in der Tabelle: *duotone* wo angegeben, sonst *solid* („classic“), `faFaceSmile` und `faBell` *regular*.
+- Alle Icons wie in der Tabelle: *duotone* wo angegeben, sonst *solid* („classic“), `faFaceSmile` *regular*.
 - Auch `faTreeChristmas` (Events) und `faHandWave` (Begrüßung) sind drin.
 - Zuordnung: `apps/web/src/components/Icon.tsx`. Pakete: `@fortawesome/pro-duotone-svg-icons`,
   `@fortawesome/pro-solid-svg-icons`, `@fortawesome/pro-regular-svg-icons`.

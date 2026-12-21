@@ -1,12 +1,40 @@
 @import "tailwindcss";
 
+/*
+ * Design-Tokens von Wunschbaum (Erklärung in docs/DESIGN.md).
+ * Jede Farbe hat eine feste Bedeutung:
+ *   brand   = Marke, Hauptaktion, aktive Navigation (Weihnachtsrot)
+ *   success = positiv: von dir reserviert, nimmt teil, verfügbar, gespeichert
+ *   warning = Hinweis: geändert, noch offen, Kind
+ *   danger  = Löschen, Fehler (gleicher Rotton wie die Marke, aber nur mit eigener Danger-Variante)
+ *   stone   = Text, Rahmen, Fokus, neutrale Etiketten
+ */
 @theme {
-  --color-brand-50: #fef2f2;
-  --color-brand-100: #fee2e2;
-  --color-brand-500: #ef4444;
-  --color-brand-600: #dc2626;
-  --color-brand-700: #b91c1c;
-  --color-brand-800: #991b1b;
+  --color-brand-50: var(--color-red-50);
+  --color-brand-100: var(--color-red-100);
+  --color-brand-200: var(--color-red-200);
+  --color-brand-500: var(--color-red-500);
+  --color-brand-600: var(--color-red-600);
+  --color-brand-700: var(--color-red-700);
+  --color-brand-800: var(--color-red-800);
+
+  --color-success-50: var(--color-emerald-50);
+  --color-success-200: var(--color-emerald-200);
+  --color-success-600: var(--color-emerald-600);
+  --color-success-700: var(--color-emerald-700);
+  --color-success-800: var(--color-emerald-800);
+
+  --color-warning-50: var(--color-amber-50);
+  --color-warning-200: var(--color-amber-200);
+  --color-warning-500: var(--color-amber-500);
+  --color-warning-700: var(--color-amber-700);
+  --color-warning-800: var(--color-amber-800);
+
+  --color-danger-50: var(--color-red-50);
+  --color-danger-200: var(--color-red-200);
+  --color-danger-600: var(--color-red-600);
+  --color-danger-700: var(--color-red-700);
+  --color-danger-800: var(--color-red-800);
 }
 
 body {

@@ -13,6 +13,7 @@ Wichteln mit Budget und Ausschlüssen.
 | [docs/BENUTZERHANDBUCH.md](docs/BENUTZERHANDBUCH.md) | Kurzanleitung für die Familie: Wünsche, Reservieren, Kinder, Wichteln |
 | [docs/KONZEPT.md](docs/KONZEPT.md) | Fachliche Regeln und Entscheidungen (Sichtbarkeit, Kinderprofile, Wichteln …) |
 | [docs/ENTWICKLUNG.md](docs/ENTWICKLUNG.md) | Architektur, Code-Struktur, API-Übersicht, Tests |
+| [docs/DESIGN.md](docs/DESIGN.md) | Design-System: Farben, Komponenten, Abstände (für neue Oberflächen) |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Betrieb auf Proxmox mit Docker, Cloudflare und Nginx Proxy Manager, Backups |
 
 ## Funktionen
