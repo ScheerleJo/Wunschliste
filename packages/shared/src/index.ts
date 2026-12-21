@@ -169,6 +169,8 @@ export interface InviteDto {
   maxUses: number | null;
   useCount: number;
   createdByName: string;
+  /** Eigene Einladungen darf jedes Mitglied zurückziehen, fremde nur Admins */
+  canRevoke: boolean;
 }
 
 export interface InvitePreviewDto {

@@ -12,7 +12,7 @@ import {
 import { requireUser, type AppEnv } from "../lib/context.ts";
 import { db } from "../db/index.ts";
 import { group, groupInvite, groupMember, profile, user } from "../db/schema.ts";
-import { badRequest, notFound, parseJson } from "../lib/http.ts";
+import { badRequest, forbidden, notFound, parseJson } from "../lib/http.ts";
 import { linkMail, sendMail } from "../mail.ts";
 import { requireAdmin, requireMember } from "../services/groups.ts";
 import { inviteUrl, newToken } from "../services/invites.ts";
@@ -199,11 +199,13 @@ groupRoutes.delete("/:groupId/members/:profileId", async (c) => {
 // Einladungen
 // ---------------------------------------------------------------------------
 
-/** Aktive Einladungen (Admin) */
+/** Aktive Einladungen (jedes Mitglied) */
 groupRoutes.get("/:groupId/invites", async (c) => {
-  const me = await getOwnProfile(requireUser(c));
+  const u = requireUser(c);
+  const me = await getOwnProfile(u);
   const groupId = c.req.param("groupId");
-  await requireAdmin(groupId, me.id);
+  const membership = await requireMember(groupId, me.id);
+  const isAdmin = membership.role === "admin";
   const rows = await db
     .select({ invite: groupInvite, createdByName: user.name })
     .from(groupInvite)
@@ -225,16 +227,17 @@ groupRoutes.get("/:groupId/invites", async (c) => {
     maxUses: invite.maxUses,
     useCount: invite.useCount,
     createdByName,
+    canRevoke: isAdmin || invite.createdByUserId === u.id,
   }));
   return c.json(body);
 });
 
-/** Einladung erstellen, optional per Mail verschicken (Admin) */
+/** Einladung erstellen, optional per Mail verschicken (jedes Mitglied) */
 groupRoutes.post("/:groupId/invites", async (c) => {
   const u = requireUser(c);
   const me = await getOwnProfile(u);
   const groupId = c.req.param("groupId");
-  await requireAdmin(groupId, me.id);
+  await requireMember(groupId, me.id);
   const input = await parseJson(c, createInviteSchema);
   const [g] = await db.select({ name: group.name }).from(group).where(eq(group.id, groupId));
 
@@ -274,15 +277,24 @@ groupRoutes.post("/:groupId/invites", async (c) => {
     maxUses: invite!.maxUses,
     useCount: 0,
     createdByName: u.name,
+    canRevoke: true,
   };
   return c.json(body, 201);
 });
 
-/** Einladung zurückziehen (Admin) */
+/** Einladung zurückziehen (Admin oder wer sie erstellt hat) */
 groupRoutes.delete("/:groupId/invites/:inviteId", async (c) => {
-  const me = await getOwnProfile(requireUser(c));
+  const u = requireUser(c);
+  const me = await getOwnProfile(u);
   const { groupId, inviteId } = c.req.param();
-  await requireAdmin(groupId, me.id);
+  const membership = await requireMember(groupId, me.id);
+  if (membership.role !== "admin") {
+    const [inv] = await db
+      .select({ createdByUserId: groupInvite.createdByUserId })
+      .from(groupInvite)
+      .where(and(eq(groupInvite.id, inviteId), eq(groupInvite.groupId, groupId)));
+    if (inv && inv.createdByUserId !== u.id) throw forbidden("Nur Gruppen-Admins dürfen fremde Einladungen zurückziehen");
+  }
   await db
     .update(groupInvite)
     .set({ revokedAt: new Date() })

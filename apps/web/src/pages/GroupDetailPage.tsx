@@ -30,7 +30,6 @@ export function GroupDetailPage() {
   }
 
   const g = group.data;
-  const isAdmin = g.myRole === "admin";
 
   return (
     <div className="space-y-4">
@@ -46,7 +45,7 @@ export function GroupDetailPage() {
         <span className="flex-1">Wichteln oder Fest für diese Gruppe planen</span>
         <Icon name="forward" className="text-stone-400" />
       </Link>
-      {isAdmin && <InvitesCard groupId={g.id} />}
+      <InvitesCard groupId={g.id} />
       <DangerZone group={g} />
     </div>
   );
@@ -329,6 +328,7 @@ function InviteRow({ invite, highlight, onRevoke }: { invite: InviteDto; highlig
             )}
           </>
         )}
+        {invite.canRevoke && (
         <Button
           variant="dangerGhost"
           size="sm"
@@ -343,6 +343,7 @@ function InviteRow({ invite, highlight, onRevoke }: { invite: InviteDto; highlig
         >
           Zurückziehen
         </Button>
+        )}
         </div>
       </div>
       {!invite.email && <code className="mt-2 block truncate text-xs text-stone-500">{invite.url}</code>}

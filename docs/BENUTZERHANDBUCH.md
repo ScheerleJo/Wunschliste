@@ -67,14 +67,17 @@ auf dem du ihn öffnest (Handy, PC, privates Fenster). Gib den Link deshalb nich
 
 - Unter **Gruppen** siehst du alle Mitglieder. Tippe auf „🎁 Wunschliste“, um die Liste einer Person zu öffnen.
 - **Gruppe anlegen** kann jeder, du wirst dann Admin.
-- **Admins** können einladen, die Gruppe umbenennen, Mitglieder entfernen, weitere Admins ernennen und
+- **Einladen** kann jedes Mitglied der Gruppe.
+- **Admins** können die Gruppe umbenennen, Mitglieder entfernen, weitere Admins ernennen und
   **Haushalte** festlegen (siehe Wichteln).
 
-### Leute einladen (Admins)
+### Leute einladen
 
 - **🔗 Einladungslink:** mehrfach nutzbar bis zum Ablaufdatum, ideal für die Familien-WhatsApp-Gruppe.
   Wenn alle drin sind, den Link unter „Aktive Einladungen“ **zurückziehen**.
 - **✉️ Per Mail:** gilt nur für genau diese Adresse und nur einmal.
+- Unter „Aktive Einladungen“ sehen alle Mitglieder die offenen Einladungen. Zurückziehen kannst du deine eigenen,
+  Admins können jede Einladung zurückziehen.
 
 ---
 
